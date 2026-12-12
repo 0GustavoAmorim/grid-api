@@ -187,6 +187,7 @@ Todo o ecossistema GRID utiliza 3 repositórios oficiais no GitHub (`0GustavoAmo
      - **Como testar / validar** (comandos de build/teste e requisições `.http`).
      - **Checklist de conformidade** (`grid-padroes-projeto`).
 - **Nunca executar `merge_pull_request` na `main`** (e só fazer merge em `develop` se o usuário pedir explicitamente).
+- **Zero credenciais versionadas:** nunca commitar senhas, connection strings com senha ou tokens (nem de desenvolvimento local) em `docker-compose.yml` ou `appsettings*.json`; usar `.env` (ignorado pelo Git) + `.env.example` e `dotnet user-secrets`.
 
 ---
 
