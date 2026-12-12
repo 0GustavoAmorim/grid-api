@@ -154,6 +154,42 @@ Siga rigorosamente as skills complementares já instaladas no workspace:
 
 ---
 
+## 6. Governança Git, Branches, Commits & Pull Requests (GitHub MCP)
+
+Todo o ecossistema GRID utiliza 3 repositórios oficiais no GitHub (`0GustavoAmorim`):
+- **Back-end (.NET 10):** `0GustavoAmorim/grid-api`
+- **Mobile (React Native / Expo):** `0GustavoAmorim/grid-mobile`
+- **Admin Web (React / Vite):** `0GustavoAmorim/grid-admin`
+
+### Estratégia de Branches
+- **`main` (protegida — estável/produção):**
+  - **PROIBIDO** fazer push direto ou merge automático na `main`.
+  - Só recebe código via **Pull Request (`develop → main`)** após validação manual do usuário na branch `develop` e aprovação explícita no GitHub.
+- **`develop` (branch de desenvolvimento e validação):**
+  - Recebe as fatias/features via Pull Request (`feat/*`, `fix/*`, `chore/*`, `refactor/*` → `develop`) para testes integrados antes da promoção à `main`.
+- **Branches de feature/task (sempre curtas, criadas a partir de `develop`):**
+  - `feat/<nome-curto>` — nova funcionalidade ou fatia vertical (ex.: `feat/fatia-1-rotas-seed`).
+  - `fix/<nome-curto>` — correção de bug.
+  - `chore/<nome-curto>` — configuração, higiene técnica, dependências (ex.: `chore/fatia-0-base-ptbr`).
+  - `refactor/<nome-curto>` — refatoração sem mudança de comportamento.
+
+### Commits Pequenos e Descritivos (Conventional Commits em PT-BR)
+- Quebrar cada fatia em **commits pequenos e atômicos** por responsabilidade lógica (ex.: domínio/entidades, infraestrutura/DbContext, serviços/controllers, testes).
+- Usar prefixos padronizados em português sem acentos no assunto quando possível: `feat:`, `fix:`, `chore:`, `test:`, `refactor:`, `docs:`.
+
+### Pull Requests Obrigatórios (via MCP do GitHub)
+- Ao finalizar uma fatia/task com build limpo (**0 erros / 0 avisos**) e **100% dos testes aprovados**:
+  1. Fazer `git push -u origin <branch-da-task>`.
+  2. Abrir o PR via MCP do GitHub (`create_pull_request`) apontando para `develop` (ou `develop → main` quando o usuário solicitar promoção pós-validação).
+  3. A descrição do PR **deve sempre conter**:
+     - **O que foi alterado** (resumo objetivo dos arquivos/componentes).
+     - **Por que foi alterado** (contexto da fatia/regra).
+     - **Como testar / validar** (comandos de build/teste e requisições `.http`).
+     - **Checklist de conformidade** (`grid-padroes-projeto`).
+- **Nunca executar `merge_pull_request` na `main`** (e só fazer merge em `develop` se o usuário pedir explicitamente).
+
+---
+
 ## Checklist de Validação Antes de Concluir Qualquer Fatia
 
 - [ ] Todos os identificadores (entidades, propriedades, métodos, DTOs, tabelas, colunas, enums, endpoints) estão em **português (PT-BR)** sem acentos/ç?
@@ -163,3 +199,4 @@ Siga rigorosamente as skills complementares já instaladas no workspace:
 - [ ] Colunas geoespaciais usam `geography(..., 4326)` com índice `GIST`, e leituras EF Core usam `AsNoTracking()`?
 - [ ] `Grid.Api.http` foi atualizado com exemplos válidos e de erro para os novos endpoints?
 - [ ] `dotnet build Grid.slnx` passou com **0 erros e 0 avisos** e `dotnet test Grid.slnx` passou 100%?
+- [ ] Alterações estão em branch dedicada (criada de `develop`), divididas em commits pequenos, sem push direto na `main`, com PR descritivo aberto via MCP do GitHub?
