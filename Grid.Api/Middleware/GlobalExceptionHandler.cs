@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace Grid.Api.Middleware;
 
 /// <summary>Tratador global de exceções retornando respostas padronizadas no formato RFC 7807 Problem Details.</summary>
-internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
+internal sealed class GlobalExceptionHandler(
+    IProblemDetailsService problemDetailsService,
+    ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
@@ -29,16 +31,6 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
                 "Não autenticado",
                 "Autenticação obrigatória para acessar este recurso.",
                 "AUTH.NAO_AUTENTICADO"),
-            ArgumentException => (
-                StatusCodes.Status400BadRequest,
-                "Requisição inválida",
-                "Um ou mais parâmetros informados são inválidos.",
-                "REQUISICAO.INVALIDA"),
-            InvalidOperationException => (
-                StatusCodes.Status409Conflict,
-                "Conflito de estado",
-                "A operação solicitada conflita com o estado atual do recurso.",
-                "RECURSO.CONFLITO"),
             _ => (0, (string?)null, (string?)null, (string?)null)
         };
 
@@ -57,8 +49,12 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
         problem.Extensions["codigoErro"] = codigoErro;
 
         httpContext.Response.StatusCode = statusCode;
-        await httpContext.Response.WriteAsJsonAsync(problem, cancellationToken);
 
-        return true;
+        return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            ProblemDetails = problem,
+            Exception = exception
+        });
     }
 }

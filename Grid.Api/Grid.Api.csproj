@@ -18,6 +18,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Grid.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Grid.Application\Grid.Application.csproj" />
     <ProjectReference Include="..\Grid.Infrastructure\Grid.Infrastructure.csproj" />
   </ItemGroup>
