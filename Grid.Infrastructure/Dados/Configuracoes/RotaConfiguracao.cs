@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Grid.Infrastructure.Dados.Configuracoes;
 
-internal sealed class RotaConfiguration : IEntityTypeConfiguration<Rota>
+internal sealed class RotaConfiguracao : IEntityTypeConfiguration<Rota>
 {
     public void Configure(EntityTypeBuilder<Rota> builder)
     {
