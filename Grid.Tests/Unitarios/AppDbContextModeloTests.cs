@@ -9,7 +9,7 @@ namespace Grid.Tests.Unitarios;
 public sealed class AppDbContextModeloTests
 {
     private const string ConnectionStringTeste =
-        "Host=localhost;Port=5432;Database=grid_racing;Username=postgres;Password=postgres";
+        "Host=localhost;Database=grid_modelo_teste";
 
     [Fact]
     public void AppDbContext_DeveConfigurarTabelasEmPortuguesEColunasPostGisComIndicesGist()
@@ -32,6 +32,9 @@ public sealed class AppDbContextModeloTests
         Assert.Equal("pilotos", piloto.GetTableName());
         Assert.Equal("rotas", rota.GetTableName());
 
+        Assert.False(usuario.FindProperty(nameof(Usuario.Ativo))!.TryGetDefaultValue(out _));
+        Assert.False(piloto.FindProperty(nameof(Piloto.PontuacaoElo))!.TryGetDefaultValue(out _));
+
         Assert.Equal("geography (point, 4326)", rota.FindProperty(nameof(Rota.PontoLargada))!.GetColumnType());
         Assert.Equal("geography (point, 4326)", rota.FindProperty(nameof(Rota.PontoChegada))!.GetColumnType());
         Assert.Equal("geography (linestring, 4326)", rota.FindProperty(nameof(Rota.Trajeto))!.GetColumnType());
@@ -41,5 +44,10 @@ public sealed class AppDbContextModeloTests
             .ToList();
 
         Assert.Equal(3, indicesGist.Count);
+
+        var indicePublicaOficial = rota.GetIndexes()
+            .FirstOrDefault(i => i.Properties.Select(p => p.Name).SequenceEqual([nameof(Rota.Publica), nameof(Rota.Oficial)]));
+
+        Assert.Null(indicePublicaOficial);
     }
 }
