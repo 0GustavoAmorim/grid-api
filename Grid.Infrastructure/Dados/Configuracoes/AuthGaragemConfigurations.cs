@@ -15,7 +15,7 @@ internal sealed class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         builder.Property(u => u.Email).HasColumnName("email").HasMaxLength(255).IsRequired();
         builder.Property(u => u.EmailNormalizado).HasColumnName("email_normalizado").HasMaxLength(255).IsRequired();
         builder.Property(u => u.SenhaHash).HasColumnName("senha_hash").HasMaxLength(512).IsRequired();
-        builder.Property(u => u.Ativo).HasColumnName("ativo").HasDefaultValue(true);
+        builder.Property(u => u.Ativo).HasColumnName("ativo").IsRequired();
         builder.Property(u => u.CriadoEm).HasColumnName("criado_em").IsRequired();
         builder.Property(u => u.AtualizadoEm).HasColumnName("atualizado_em").IsRequired();
 
@@ -36,7 +36,7 @@ internal sealed class PilotoConfiguration : IEntityTypeConfiguration<Piloto>
         builder.Property(p => p.NomeCompleto).HasColumnName("nome_completo").HasMaxLength(120);
         builder.Property(p => p.UrlAvatar).HasColumnName("url_avatar").HasMaxLength(500);
         builder.Property(p => p.Regiao).HasColumnName("regiao").HasMaxLength(100);
-        builder.Property(p => p.PontuacaoElo).HasColumnName("pontuacao_elo").HasDefaultValue(1200);
+        builder.Property(p => p.PontuacaoElo).HasColumnName("pontuacao_elo").IsRequired();
 
         builder.Property(p => p.AceitouTermoSeguranca).HasColumnName("aceitou_termo_seguranca").IsRequired();
         builder.Property(p => p.VersaoTermoSeguranca).HasColumnName("versao_termo_seguranca").HasMaxLength(20);

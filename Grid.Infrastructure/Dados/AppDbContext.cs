@@ -16,13 +16,27 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.HasPostgresExtension("uuid-ossp");
         modelBuilder.HasPostgresExtension("postgis");
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        AplicarAuditoria();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default)
+    {
+        AplicarAuditoria();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>Preenche CriadoEm/AtualizadoEm (UTC) das entidades adicionadas ou modificadas.</summary>
+    private void AplicarAuditoria()
     {
         var agora = DateTimeOffset.UtcNow;
 
@@ -38,7 +52,5 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 entrada.Entity.AtualizadoEm = agora;
             }
         }
-
-        return base.SaveChangesAsync(cancellationToken);
     }
 }
