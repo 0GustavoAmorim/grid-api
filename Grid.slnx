@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Grid.Api/Grid.Api.csproj" />
+  <Project Path="Grid.Application/Grid.Application.csproj" />
+  <Project Path="Grid.Domain/Grid.Domain.csproj" />
+  <Project Path="Grid.Infrastructure/Grid.Infrastructure.csproj" />
+  <Project Path="Grid.Tests/Grid.Tests.csproj" />
+</Solution>

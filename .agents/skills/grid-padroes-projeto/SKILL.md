@@ -1,0 +1,165 @@
+---
+name: grid-padroes-projeto
+description: >
+  Padrões obrigatórios de arquitetura, nomenclatura em português (PT-BR), modelo anêmico,
+  SOLID, Clean Architecture, PostgreSQL/PostGIS e estratégia de testes do projeto GRID (.NET 10).
+  USE FOR: qualquer criação ou alteração de código, entidade, serviço, repositório, controller,
+  DTO, migration, tabela, coluna, endpoint ou teste no repositório GRID.
+  DO NOT USE FOR: projetos fora do repositório GRID.
+---
+
+# Padrões de Desenvolvimento — Projeto GRID (.NET 10)
+
+Esta skill define as convenções obrigatórias do projeto **GRID** (plataforma brasileira competitiva de corridas automotivas cronometradas e matchmaking geoespacial). Todo código produzido neste repositório deve seguir estas diretrizes em conjunto com as demais skills instaladas.
+
+## Quando Usar
+
+Ative esta skill antes de qualquer tarefa de código, modelagem, revisão ou planejamento no projeto GRID, incluindo:
+- criação ou edição de entidades, DTOs, services, validators, repositories e controllers;
+- criação de tabelas, colunas, índices ou migrations no PostgreSQL/PostGIS;
+- desenho de novos endpoints REST ou arquivos `.http`;
+- escrita de testes unitários ou de integração.
+
+---
+
+## 1. Idioma: 100% Português do Brasil (PT-BR)
+
+O GRID é um projeto brasileiro. Todo o código de domínio, aplicação, infraestrutura, API e banco de dados deve ser escrito em **português**, preservando apenas termos técnicos universais consagrados quando não há equivalente natural (ex.: `Id`, `Jwt`, `Dto`, `Async`, `Http`, `Gps`, `Elo`, `GeoJson`).
+
+### Regras de Nomenclatura
+- **Sem acentos e sem `ç` em identificadores** de código e banco (classes, propriedades, métodos, parâmetros, tabelas, colunas, enums). Use acentuação normal apenas em mensagens para o usuário, comentários XML (`<summary>`) e documentação.
+- **Classes / Entidades / Serviços / Repositórios / Controllers:** `PascalCase` em português.
+  - Entidades: `Piloto`, `Carro`, `Rota`, `TentativaRota`, `PontoTelemetria`.
+  - Services: `IRotaService` / `RotaService`, `ITentativaService` / `TentativaService`, `IAntiTrapacaService` / `AntiTrapacaService`, `IRankingRotaService` / `RankingRotaService`.
+  - Repositories: `IRotaRepository` / `RotaRepository`, `ITentativaRepository` / `TentativaRepository`, `IRankingRotaRepository` / `RankingRotaRepository`.
+  - Controllers: `RotasController`, `TentativasController`, `RankingController`, `PilotosController`, `GaragemController`.
+  - Métodos: verbos claros em português + sufixo `Async` em operações assíncronas (ex.: `IniciarCorridaAsync`, `RegistrarTentativaAsync`, `ObterLiderDaRotaAsync`, `ListarRotasPublicasAsync`, `CalcularClasseCarro`).
+- **DTOs (Requests & Responses):** `sealed record` em português seguindo o padrão da skill `dotnet-webapi`:
+  - Entrada: `Criar{Entidade}Request`, `Atualizar{Entidade}Request`, `Registrar{Acao}Request` (ex.: `RegistrarTentativaRequest`).
+  - Saída: `{Entidade}Response`, `Lista{Entidade}Response` (ex.: `RotaResponse`, `LiderRotaResponse`, `ItemRankingRotaResponse`).
+  - Sempre com comentários XML `<summary>` em português e datas usando `DateTimeOffset`.
+- **Enums:** valores em `PascalCase` em português (serializados como `string` no JSON via `JsonStringEnumConverter`):
+  - `StatusTentativa`: `Pendente`, `Verificada`, `Rejeitada`, `EmDisputa`.
+  - `StatusCorrida`: `Agendada`, `AguardandoLargada`, `ContagemRegressiva`, `EmAndamento`, `Finalizada`, `EmDisputa`, `Cancelada`.
+  - `TipoTracao`: `Dianteira`, `Traseira`, `Integral` (ou `FWD`, `RWD`, `AWD` quando especificado no contrato técnico).
+  - `EstagioPreparacao`: `Original`, `Stage1`, `Stage2`, `Pista`.
+- **Endpoints HTTP:** rotas versionadas em português (`kebab-case`, plural):
+  - `GET /api/v1/rotas`
+  - `GET /api/v1/rotas/{rotaId}`
+  - `POST /api/v1/rotas/{rotaId}/tentativas`
+  - `GET /api/v1/rotas/{rotaId}/ranking`
+  - `GET /api/v1/rotas/{rotaId}/lider`
+- **Banco de Dados (PostgreSQL + PostGIS):** `snake_case` em português:
+  - Tabelas: `usuarios`, `pilotos`, `carros`, `rotas`, `tentativas_rota`, `pontos_telemetria`.
+  - Colunas: `id`, `nome`, `distancia_metros`, `ponto_largada`, `ponto_chegada`, `trajeto`, `raio_largada_metros`, `raio_chegada_metros`, `tempo_total`, `velocidade_media_kmh`, `velocidade_maxima_kmh`, `zero_a_cem_segundos`, `criado_em`, `atualizado_em`.
+
+---
+
+## 2. Modelo Anêmico (Regra Estrita do Projeto)
+
+O projeto adota **explicitamente o Modelo de Domínio Anêmico (Anemic Domain Model)**:
+
+- **O que FICA nas Entidades (`Grid.Domain/Entidades/`):**
+  - Apenas propriedades de dados (`{ get; set; }`), chaves, valores default simples e relacionamentos (navegações/FKs).
+  - **NUNCA** coloque validações de regras de negócio, lançamentos de exceção, cálculos de domínio ou máquinas de estado dentro das classes de entidade.
+- **Onde FICA a Lógica de Negócio:**
+  - **Validação de entrada (formato, campos obrigatórios, intervalos):** em classes `AbstractValidator<T>` do **FluentValidation** (`Grid.Application/Modulos/{Modulo}/Validadores/`).
+  - **Regras de negócio, cálculos e orquestração:** em **Services** dedicados e enxutos em `Grid.Application/Modulos/{Modulo}/Servicos/` (ex.: `CalculadoraClasseCarroService`, `CalculoTempoTentativaService`, `ValidadorAntiTrapacaService`, `TentativaService`).
+  - **Consultas, persistência e operações espaciais PostGIS/Dapper:** em **Repositories** em `Grid.Infrastructure/Modulos/{Modulo}/Repositorios/`.
+
+### Exemplo do Padrão Esperado
+```csharp
+// Grid.Domain/Modulos/Localizacao/Entidades/Rota.cs (Entidade Anêmica — apenas dados)
+public class Rota : EntidadeBase
+{
+    public Guid CriadoPorPilotoId { get; set; }
+    public string Nome { get; set; } = string.Empty;
+    public decimal DistanciaMetros { get; set; }
+    public Point PontoLargada { get; set; } = null!;
+    public Point PontoChegada { get; set; } = null!;
+    public LineString Trajeto { get; set; } = null!;
+    public double RaioLargadaMetros { get; set; } = 25.0;
+    public double RaioChegadaMetros { get; set; } = 25.0;
+    public double ToleranciaDesvioMetros { get; set; } = 35.0;
+    public bool Publica { get; set; }
+}
+
+// Grid.Application/Modulos/Corrida/Servicos/TentativaService.cs (Regras e orquestração)
+public sealed class TentativaService(
+    IRotaRepository rotaRepository,
+    ITentativaRepository tentativaRepository,
+    ICalculoTempoService calculoTempoService,
+    IUsuarioAtual usuarioAtual) : ITentativaService
+{
+    public async Task<TentativaResponse> RegistrarTentativaAsync(
+        Guid rotaId,
+        RegistrarTentativaRequest request,
+        CancellationToken cancellationToken)
+    {
+        // Validações de negócio, cálculo e persistência orquestrados aqui
+    }
+}
+```
+
+---
+
+## 3. SOLID, Clean Architecture & Organização Modular
+
+### Estrutura de Camadas no Repositório (`Grid.slnx`)
+O projeto evolui a partir das 4 camadas em `.NET 10`, separando os módulos por **pastas e namespaces** (`Modulos/Localizacao`, `Modulos/Corrida`, `Modulos/AuthGaragem`, `Modulos/Match`):
+- **`Grid.Domain`**: Entidades anêmicas, enums, interfaces de repositório e exceções de negócio (`RegraNegocioException`, `RecursoNaoEncontradoException`). **Zero** dependência de EF Core ou Npgsql (apenas `NetTopologySuite` para tipos geoespaciais `Point`/`LineString`).
+- **`Grid.Application`**: DTOs (`sealed record`), interfaces de serviço, implementações de serviços (lógica de negócio e cálculos), validadores FluentValidation. Depende apenas de `Grid.Domain`.
+- **`Grid.Infrastructure`**: `AppDbContext`, `IEntityTypeConfiguration<T>`, migrations EF Core, repositórios EF Core (escrita) e Dapper (consultas analíticas/ranking), seeders, integrações externas (Redis, Mapbox).
+- **`Grid.Api`**: Controllers finos, `Middleware/GlobalExceptionHandler.cs` (RFC 7807 `ProblemDetails`), registro de DI (`Program.cs`), OpenAPI nativo `.NET 10` e `Grid.Api.http`.
+- **`Grid.Tests`**: Testes unitários (`Unitarios/`) e testes de integração (`Integracao/`).
+
+### Princípios SOLID Aplicados
+- **S (Responsabilidade Única):** Um serviço não mistura cálculo de tempo, validação anti-trapaça e montagem de ranking. Divida em serviços pequenos e coesos.
+- **O (Aberto/Fechado):** Novas regras anti-trapaça ou critérios de classificação devem poder ser adicionados sem reescrever fluxos existentes (ex.: `IRegraAntiTrapaca`).
+- **L (Substituição de Liskov):** Implementações de interfaces (ex.: `UsuarioAtualDesenvolvimento` vs. `UsuarioAtualJwt`) respeitam exatamente o mesmo contrato.
+- **I (Segregação de Interfaces):** Interfaces pequenas e focadas por caso de uso/leitura vs. escrita (ex.: `IRankingRotaRepository` separado de `ITentativaRepository`).
+- **D (Inversão de Dependência):** Controllers dependem apenas de interfaces de `Grid.Application`; serviços dependem apenas de interfaces de repositórios/serviços; nunca injete `AppDbContext` direto em Controller.
+
+---
+
+## 4. API REST, EF Core & PostgreSQL/PostGIS
+
+Siga rigorosamente as skills complementares já instaladas no workspace:
+1. **`dotnet-webapi`**:
+   - Estilo fixo: **Controllers** (`[ApiController]`, `[Route("api/v1/...")]`). Não misturar com Minimal APIs.
+   - DTOs sempre `sealed record` com `<summary>` e `DateTimeOffset`.
+   - Sempre aceitar e repassar `CancellationToken` em toda a cadeia assíncrona.
+   - `JsonStringEnumConverter` configurado globalmente; `AddOpenApi()` + `MapOpenApi()` nativo do `.NET 10` (nunca instalar `Swashbuckle.*`).
+   - Tratamento global de erros via `IExceptionHandler` em `Grid.Api/Middleware/` retornando RFC 7807 `ProblemDetails`.
+   - Atualizar [`Grid.Api.http`](file:///c:/BKP/Developer/Grid/Grid.Api/Grid.Api.http) a cada novo endpoint entregue.
+2. **`optimizing-ef-core-queries`**:
+   - Usar `AsNoTracking()` em todas as leituras EF Core sem intenção de edição.
+   - Preferir projeções (`Select`) para DTOs ao invés de carregar grafos inteiros de entidades.
+   - Nunca fazer `SaveChangesAsync` em loop ou operações concorrentes no mesmo `AppDbContext`.
+   - Ao criar migrations (`dotnet ef migrations add ...`), **não rodar `database update` automaticamente** sem aprovação explícita do usuário.
+3. **`postgresql-best-practices`**:
+   - Colunas geoespaciais sempre em `geography (point, 4326)` ou `geography (linestring, 4326)` com **índice `GIST`**.
+   - Índices B-Tree compostos seguindo a ordem: colunas de igualdade primeiro, depois ordenação/faixa (ex.: `(rota_id, status, tempo_total)`).
+   - Consultas de ranking/leaderboard e agregações rápidas via **Dapper** com SQL parametrizado.
+
+---
+
+## 5. Desenvolvimento em Fatias Verticais & Pirâmide de Testes
+
+- **Uma fatia por vez:** cada entrega deve ser pequena, completa no back-end (endpoint + regra + persistência + `.http` + testes) e verificada antes de iniciar a próxima.
+- **Pirâmide de testes:**
+  - **Maioria de testes unitários** (rápidos, sem banco, usando mocks/fakes para repositórios e serviços) cobrindo toda regra de negócio, cálculos e validadores.
+  - **Poucos testes de integração** com **Testcontainers** (`postgis/postgis:16-3.4`) reservados exclusivamente para provar o que mock não testa: queries espaciais PostGIS (`ST_DWithin`), SQL Dapper de ranking/líder e aplicação limpa de migrations.
+- **Build limpo obrigatório:** toda fatia só está concluída com `dotnet build Grid.slnx` (**0 erros e 0 avisos**) e `dotnet test Grid.slnx` (**100% aprovado**).
+
+---
+
+## Checklist de Validação Antes de Concluir Qualquer Fatia
+
+- [ ] Todos os identificadores (entidades, propriedades, métodos, DTOs, tabelas, colunas, enums, endpoints) estão em **português (PT-BR)** sem acentos/ç?
+- [ ] As entidades em `Grid.Domain` estão **100% anêmicas** (apenas dados, sem regras de negócio ou validações internas)?
+- [ ] Regras de negócio, cálculos e validações estão em Services/Validators coesos (SOLID) com interfaces injetadas por DI?
+- [ ] Controllers são finos, usam `sealed record` DTOs com `<summary>`, `DateTimeOffset`, `CancellationToken` e não acessam `AppDbContext` diretamente?
+- [ ] Colunas geoespaciais usam `geography(..., 4326)` com índice `GIST`, e leituras EF Core usam `AsNoTracking()`?
+- [ ] `Grid.Api.http` foi atualizado com exemplos válidos e de erro para os novos endpoints?
+- [ ] `dotnet build Grid.slnx` passou com **0 erros e 0 avisos** e `dotnet test Grid.slnx` passou 100%?

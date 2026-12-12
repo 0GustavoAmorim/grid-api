@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "csharp-expert": {
+      "commit": "486119e60351cac21adcbb4cbe8fae48b6e6d47c",
+      "computedHash": "b56e9a4f1976b6475ddbd3446e7f779d9508398b54d020f439afc2e05969987f",
+      "skillPath": "plugins/dotnet/skills/csharp-expert/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    },
+    "csharp-refactoring": {
+      "commit": "486119e60351cac21adcbb4cbe8fae48b6e6d47c",
+      "computedHash": "32a0247c73bc42649c6de7fd54ac0f7b4dadc4f6d0968b155a12aec58f669dfc",
+      "skillPath": "plugins/dotnet/skills/csharp-refactoring/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    },
+    "dotnet-webapi": {
+      "commit": "486119e60351cac21adcbb4cbe8fae48b6e6d47c",
+      "computedHash": "2aedc615b14b3027800a556a4bf0c28f28f21b09ffc7a546c3865f08a26b79b0",
+      "skillPath": "plugins/dotnet-aspnetcore/skills/dotnet-webapi/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    },
+    "optimizing-ef-core-queries": {
+      "commit": "486119e60351cac21adcbb4cbe8fae48b6e6d47c",
+      "computedHash": "14bd45305955f1592917ad2ef1e3791c65bf50dd5c654b03cb6342cd6ddfbaba",
+      "skillPath": "plugins/dotnet-data/skills/optimizing-ef-core-queries/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    },
+    "postgresql-best-practices": {
+      "commit": "b10cde4de34568635468280fe3ac6ce4ba9f50e2",
+      "computedHash": "4b4a87152b2ab4cc4d9f7725f14c1d745646d14431971316e9858cfea4c4eb62",
+      "skillPath": "plugin/skills/postgresql-best-practices/SKILL.md",
+      "source": "microsoft/postgres-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
