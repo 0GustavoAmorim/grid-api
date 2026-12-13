@@ -65,6 +65,7 @@ O projeto adota **explicitamente o Modelo de Domínio Anêmico (Anemic Domain Mo
 - **Onde FICA a Lógica de Negócio:**
   - **Validação de entrada (formato, campos obrigatórios, intervalos):** em classes `AbstractValidator<T>` do **FluentValidation** (`Grid.Application/Modulos/{Modulo}/Validadores/`).
   - **Regras de negócio, cálculos e orquestração:** em **Services** dedicados e enxutos em `Grid.Application/Modulos/{Modulo}/Servicos/` (ex.: `CalculadoraClasseCarroService`, `CalculoTempoTentativaService`, `ValidadorAntiTrapacaService`, `TentativaService`).
+  - **Mapeamento Entidade ↔ DTO:** em classes estáticas nativas dedicadas em `Grid.Application/Modulos/{Modulo}/Mappers/{Entidade}Mapper.cs` (ex.: `RotaMapper`), **sem AutoMapper ou bibliotecas externas de mapeamento**, utilizando construtor explícito (`new TipoExplicito(...)`) em vez de `new(...)` implícito.
   - **Consultas, persistência e operações espaciais PostGIS/Dapper:** em **Repositories** em `Grid.Infrastructure/Modulos/{Modulo}/Repositorios/`.
 
 ### Exemplo do Padrão Esperado
@@ -108,7 +109,7 @@ public sealed class TentativaService(
 ### Estrutura de Camadas no Repositório (`Grid.slnx`)
 O projeto evolui a partir das 4 camadas em `.NET 10`, separando os módulos por **pastas e namespaces** (`Modulos/Localizacao`, `Modulos/Corrida`, `Modulos/AuthGaragem`, `Modulos/Match`):
 - **`Grid.Domain`**: Entidades anêmicas, enums e interfaces de repositório. **Zero** dependência de EF Core ou Npgsql (apenas `NetTopologySuite` para tipos geoespaciais `Point`/`LineString`).
-- **`Grid.Application`**: DTOs (`sealed record`), interfaces de serviço, implementações de serviços (lógica de negócio e cálculos), exceções de aplicação (`RegraNegocioException`, `RecursoNaoEncontradoException` em `Comum/Excecoes/`) e validadores FluentValidation. Depende apenas de `Grid.Domain`.
+- **`Grid.Application`**: DTOs (`sealed record`), mappers nativos (`Mappers/{Entidade}Mapper.cs` sem bibliotecas externas), interfaces de serviço, implementações de serviços (lógica de negócio e cálculos), exceções de aplicação (`RegraNegocioException`, `RecursoNaoEncontradoException` em `Comum/Excecoes/`) e validadores FluentValidation. Depende apenas de `Grid.Domain`.
 - **`Grid.Infrastructure`**: `AppDbContext`, `IEntityTypeConfiguration<T>`, migrations EF Core, repositórios EF Core (escrita) e Dapper (consultas analíticas/ranking), seeders, integrações externas (Redis, Mapbox).
 - **`Grid.Api`**: Controllers finos, `Middleware/GlobalExceptionHandler.cs` (RFC 7807 `ProblemDetails`), registro de DI (`Program.cs`), OpenAPI nativo `.NET 10` e `Grid.Api.http`.
 - **`Grid.Tests`**: Testes unitários (`Unitarios/`) e testes de integração (`Integracao/`).
@@ -196,6 +197,7 @@ Todo o ecossistema GRID utiliza 3 repositórios oficiais no GitHub (`0GustavoAmo
 - [ ] Todos os identificadores (entidades, propriedades, métodos, DTOs, tabelas, colunas, enums, endpoints) estão em **português (PT-BR)** sem acentos/ç?
 - [ ] As entidades em `Grid.Domain` estão **100% anêmicas** (apenas dados, sem regras de negócio ou validações internas)?
 - [ ] Regras de negócio, cálculos e validações estão em Services/Validators coesos (SOLID) com interfaces injetadas por DI?
+- [ ] Mapeamentos Entidade ↔ DTO estão isolados em `Mappers/{Entidade}Mapper.cs` nativos (sem AutoMapper/bibliotecas externas) usando `new TipoExplicito(...)`?
 - [ ] Controllers são finos, usam `sealed record` DTOs com `<summary>`, `DateTimeOffset`, `CancellationToken` e não acessam `AppDbContext` diretamente?
 - [ ] Colunas geoespaciais usam `geography(..., 4326)` com índice `GIST`, e leituras EF Core usam `AsNoTracking()`?
 - [ ] `Grid.Api.http` foi atualizado com exemplos válidos e de erro para os novos endpoints?
