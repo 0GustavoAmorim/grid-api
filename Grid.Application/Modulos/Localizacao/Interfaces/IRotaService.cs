@@ -1,4 +1,4 @@
-using Grid.Application.Modulos.Localizacao.DTOs;
+using Grid.Application.Modulos.Localizacao.DTOs.Responses;
 
 namespace Grid.Application.Modulos.Localizacao.Interfaces;
 

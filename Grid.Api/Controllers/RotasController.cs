@@ -1,4 +1,4 @@
-using Grid.Application.Modulos.Localizacao.DTOs;
+using Grid.Application.Modulos.Localizacao.DTOs.Responses;
 using Grid.Application.Modulos.Localizacao.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 

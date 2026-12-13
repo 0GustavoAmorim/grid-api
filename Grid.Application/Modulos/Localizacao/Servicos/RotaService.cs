@@ -1,5 +1,5 @@
 using Grid.Application.Comum.Excecoes;
-using Grid.Application.Modulos.Localizacao.DTOs;
+using Grid.Application.Modulos.Localizacao.DTOs.Responses;
 using Grid.Application.Modulos.Localizacao.Interfaces;
 using Grid.Application.Modulos.Localizacao.Mappers;
 using Grid.Domain.Modulos.Localizacao.Repositorios;

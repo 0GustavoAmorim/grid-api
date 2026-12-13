@@ -34,7 +34,7 @@ O GRID é um projeto brasileiro. Todo o código de domínio, aplicação, infrae
   - Repositories: `IRotaRepository` / `RotaRepository`, `ITentativaRepository` / `TentativaRepository`, `IRankingRotaRepository` / `RankingRotaRepository`.
   - Controllers: `RotasController`, `TentativasController`, `RankingController`, `PilotosController`, `GaragemController`.
   - Métodos: verbos claros em português + sufixo `Async` em operações assíncronas (ex.: `IniciarCorridaAsync`, `RegistrarTentativaAsync`, `ObterLiderDaRotaAsync`, `ListarRotasPublicasAsync`, `CalcularClasseCarro`).
-- **DTOs (Requests & Responses):** `sealed record` em português seguindo o padrão da skill `dotnet-webapi`:
+- **DTOs (Requests & Responses):** `sealed record` em português seguindo o padrão da skill `dotnet-webapi`, **1 tipo público por arquivo**, separados nas subpastas `DTOs/Requests/` e `DTOs/Responses/`:
   - Entrada: `Criar{Entidade}Request`, `Atualizar{Entidade}Request`, `Registrar{Acao}Request` (ex.: `RegistrarTentativaRequest`).
   - Saída: `{Entidade}Response`, `Lista{Entidade}Response` (ex.: `RotaResponse`, `LiderRotaResponse`, `ItemRankingRotaResponse`).
   - Sempre com comentários XML `<summary>` em português e datas usando `DateTimeOffset`.
@@ -134,6 +134,7 @@ O projeto evolui a partir das 4 camadas em `.NET 10`, separando os módulos por 
 - **I (Segregação de Interfaces):** Interfaces pequenas e focadas por caso de uso/leitura vs. escrita (ex.: `IRankingRotaRepository` separado de `ITentativaRepository`).
 - **D (Inversão de Dependência):** Controllers dependem apenas de interfaces de `Grid.Application`; serviços dependem apenas de interfaces de repositórios/serviços; nunca injete `AppDbContext` direto em Controller.
 - **Construtores clássicos em classes:** usar campos `private readonly` com prefixo `_` e construtor explícito para injeção de dependência (NÃO usar Primary Constructors em classes; manter `sealed record` apenas para DTOs).
+- **1 tipo público por arquivo (regra obrigatória):** cada classe, `record`, interface ou `enum` público em código de produção deve estar em seu próprio arquivo com o mesmo nome do tipo. DTOs devem ser separados em `DTOs/Requests/{Nome}Request.cs` e `DTOs/Responses/{Nome}Response.cs` (1 classe/record por arquivo; nunca agrupar múltiplos DTOs em um único arquivo nem declará-los dentro de arquivos de Controller).
 
 ---
 
@@ -213,6 +214,7 @@ Todo o ecossistema GRID utiliza 3 repositórios oficiais no GitHub (`0GustavoAmo
 - [ ] Regras de negócio, cálculos e validações estão em Services/Validators coesos (SOLID) com interfaces injetadas por DI?
 - [ ] Todas as classes utilizam **construtores clássicos** com campos `private readonly` (`_campo`) e construtor explícito (sem Primary Constructors em classes, mantendo `sealed record` apenas para DTOs)?
 - [ ] Mapeamentos Entidade ↔ DTO estão isolados em `Mappers/{Entidade}Mapper.cs` nativos (sem AutoMapper/bibliotecas externas) usando `new TipoExplicito(...)`?
+- [ ] Cada tipo público de produção está em seu próprio arquivo (**1 tipo público por arquivo**, com DTOs separados em `DTOs/Requests/` e `DTOs/Responses/`)?
 - [ ] Controllers são finos, usam `sealed record` DTOs com `<summary>`, `DateTimeOffset`, `CancellationToken` e não acessam `AppDbContext` diretamente?
 - [ ] Colunas geoespaciais usam `geography(..., 4326)` com índice `GIST`, e leituras EF Core usam `AsNoTracking()`?
 - [ ] `Grid.Api.http` foi atualizado com exemplos válidos e de erro para os novos endpoints?

@@ -1,4 +1,4 @@
-using Grid.Application.Modulos.Localizacao.DTOs;
+using Grid.Application.Modulos.Localizacao.DTOs.Responses;
 using Grid.Domain.Modulos.Localizacao.Entidades;
 using NetTopologySuite.Geometries;
 
