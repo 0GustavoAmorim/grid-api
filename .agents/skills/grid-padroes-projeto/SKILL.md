@@ -107,8 +107,8 @@ public sealed class TentativaService(
 
 ### Estrutura de Camadas no Repositório (`Grid.slnx`)
 O projeto evolui a partir das 4 camadas em `.NET 10`, separando os módulos por **pastas e namespaces** (`Modulos/Localizacao`, `Modulos/Corrida`, `Modulos/AuthGaragem`, `Modulos/Match`):
-- **`Grid.Domain`**: Entidades anêmicas, enums, interfaces de repositório e exceções de negócio (`RegraNegocioException`, `RecursoNaoEncontradoException`). **Zero** dependência de EF Core ou Npgsql (apenas `NetTopologySuite` para tipos geoespaciais `Point`/`LineString`).
-- **`Grid.Application`**: DTOs (`sealed record`), interfaces de serviço, implementações de serviços (lógica de negócio e cálculos), validadores FluentValidation. Depende apenas de `Grid.Domain`.
+- **`Grid.Domain`**: Entidades anêmicas, enums e interfaces de repositório. **Zero** dependência de EF Core ou Npgsql (apenas `NetTopologySuite` para tipos geoespaciais `Point`/`LineString`).
+- **`Grid.Application`**: DTOs (`sealed record`), interfaces de serviço, implementações de serviços (lógica de negócio e cálculos), exceções de aplicação (`RegraNegocioException`, `RecursoNaoEncontradoException` em `Comum/Excecoes/`) e validadores FluentValidation. Depende apenas de `Grid.Domain`.
 - **`Grid.Infrastructure`**: `AppDbContext`, `IEntityTypeConfiguration<T>`, migrations EF Core, repositórios EF Core (escrita) e Dapper (consultas analíticas/ranking), seeders, integrações externas (Redis, Mapbox).
 - **`Grid.Api`**: Controllers finos, `Middleware/GlobalExceptionHandler.cs` (RFC 7807 `ProblemDetails`), registro de DI (`Program.cs`), OpenAPI nativo `.NET 10` e `Grid.Api.http`.
 - **`Grid.Tests`**: Testes unitários (`Unitarios/`) e testes de integração (`Integracao/`).

@@ -1,4 +1,4 @@
-using Grid.Domain.Comum.Excecoes;
+using Grid.Application.Comum.Excecoes;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
