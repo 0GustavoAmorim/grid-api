@@ -1,5 +1,5 @@
 using Grid.Api.Middleware;
-using Grid.Domain.Comum.Excecoes;
+using Grid.Application.Comum.Excecoes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;

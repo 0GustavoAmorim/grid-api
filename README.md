@@ -68,8 +68,8 @@ Exemplos prontos para execução estão disponíveis em `Grid.Api/Grid.Api.http`
 
 A solução `Grid.slnx` segue Clean Architecture organizada por módulos em português (PT-BR):
 
-- **`Grid.Domain`** — Entidades anêmicas, enums, exceções de negócio (`RegraNegocioException`, `RecursoNaoEncontradoException`) e contratos de repositório. Sem dependência de EF Core ou Npgsql (apenas `NetTopologySuite` para tipos geoespaciais).
-- **`Grid.Application`** — DTOs (`sealed record`), interfaces e implementações de serviços (regras de negócio, cálculos e orquestração) e validadores FluentValidation.
+- **`Grid.Domain`** — Entidades anêmicas, enums e contratos de repositório. Sem dependência de EF Core ou Npgsql (apenas `NetTopologySuite` para tipos geoespaciais).
+- **`Grid.Application`** — DTOs (`sealed record`), interfaces e implementações de serviços (regras de negócio, cálculos e orquestração), exceções de aplicação (`RegraNegocioException`, `RecursoNaoEncontradoException`) e validadores FluentValidation.
 - **`Grid.Infrastructure`** — `AppDbContext`, configurações EF Core (`IEntityTypeConfiguration<T>`), migrations, repositórios EF Core/Dapper e integrações externas.
 - **`Grid.Api`** — Controllers finos (`/api/v1/...`), `GlobalExceptionHandler` (RFC 7807 `ProblemDetails`), configuração de DI (`Program.cs`), OpenAPI e `Grid.Api.http`.
 - **`Grid.Tests`** — Testes unitários (`Unitarios/`) e testes de integração (`Integracao/` com Testcontainers + PostGIS).
