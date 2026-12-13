@@ -3,7 +3,12 @@ using FluentValidation;
 using Grid.Api.Middleware;
 using Grid.Api.Servicos;
 using Grid.Application.Comum.Interfaces;
+using Grid.Application.Modulos.Localizacao.Interfaces;
+using Grid.Application.Modulos.Localizacao.Servicos;
+using Grid.Domain.Modulos.Localizacao.Repositorios;
 using Grid.Infrastructure.Dados;
+using Grid.Infrastructure.Dados.Seeds;
+using Grid.Infrastructure.Modulos.Localizacao.Repositorios;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,6 +24,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUsuarioAtual, UsuarioAtualDesenvolvimento>();
 builder.Services.AddValidatorsFromAssemblyContaining<IUsuarioAtual>();
+
+builder.Services.AddScoped<IRotaRepository, RotaRepository>();
+builder.Services.AddScoped<IRotaService, RotaService>();
+builder.Services.AddScoped<ISeedRotasService, SeedRotasService>();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -40,6 +49,21 @@ app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    if (app.Configuration.GetValue("Seed:ExecutarNaInicializacao", false))
+    {
+        try
+        {
+            await using var escopo = app.Services.CreateAsyncScope();
+            var seedRotasService = escopo.ServiceProvider.GetRequiredService<ISeedRotasService>();
+            var inseridas = await seedRotasService.ExecutarAsync();
+            app.Logger.LogInformation("Seed inicial de rotas concluído. Rotas inseridas: {Quantidade}.", inseridas);
+        }
+        catch (Exception ex)
+        {
+            app.Logger.LogWarning(ex, "Não foi possível executar o seed inicial de rotas na inicialização.");
+        }
+    }
 }
 
 app.UseHttpsRedirection();
