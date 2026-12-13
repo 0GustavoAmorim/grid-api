@@ -1,6 +1,13 @@
-@Grid.Api_HostAddress = http://localhost:5129
+@baseUrl = http://localhost:5129
 
-GET {{Grid.Api_HostAddress}}/weatherforecast/
+### Verificar saúde da API (/health)
+GET {{baseUrl}}/health
 Accept: application/json
 
-###
+### Verificar saúde da API (/api/v1/saude)
+GET {{baseUrl}}/api/v1/saude
+Accept: application/json
+
+### Documento OpenAPI (.NET 10)
+GET {{baseUrl}}/openapi/v1.json
+Accept: application/json

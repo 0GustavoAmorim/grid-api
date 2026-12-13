@@ -1,18 +1,47 @@
-# docker-compose.yml
-version: '3.8'
-
 services:
   postgres:
-    image: postgis/postgis:latest
-    container_name: postgres_postgis
+    image: postgis/postgis:16-3.4
+    container_name: grid-postgres-postgis
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: grid_racing
+      POSTGRES_USER: ${POSTGRES_USER:?Defina POSTGRES_USER no arquivo .env local}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env local}
+      POSTGRES_DB: ${POSTGRES_DB:-grid_racing}
+      PGDATA: /var/lib/postgresql/data/pgdata
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql
+      - grid_postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-extensions.sql:/docker-entrypoint-initdb.d/01-init-extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:?Defina POSTGRES_USER} -d ${POSTGRES_DB:-grid_racing}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - grid-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: grid-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - grid_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - grid-network
 
 volumes:
-  postgres_data:
+  grid_postgres_data:
+  grid_redis_data:
+
+networks:
+  grid-network:
+    driver: bridge
