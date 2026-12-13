@@ -143,14 +143,21 @@ public sealed class RotaServiceTests
         };
     }
 
-    private sealed class RotaRepositoryFalso(IReadOnlyList<Rota> rotas) : IRotaRepository
+    private sealed class RotaRepositoryFalso : IRotaRepository
     {
+        private readonly IReadOnlyList<Rota> _rotas;
+
+        public RotaRepositoryFalso(IReadOnlyList<Rota> rotas)
+        {
+            _rotas = rotas;
+        }
+
         public CancellationToken UltimoCancellationToken { get; private set; }
 
         public Task<IReadOnlyList<Rota>> ListarPublicasAsync(CancellationToken cancellationToken)
         {
             UltimoCancellationToken = cancellationToken;
-            IReadOnlyList<Rota> publicas = rotas
+            IReadOnlyList<Rota> publicas = _rotas
                 .Where(r => r.Publica)
                 .OrderByDescending(r => r.Oficial)
                 .ThenBy(r => r.Nome)
@@ -162,7 +169,7 @@ public sealed class RotaServiceTests
         public Task<Rota?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken)
         {
             UltimoCancellationToken = cancellationToken;
-            var rota = rotas.FirstOrDefault(r => r.Id == id);
+            var rota = _rotas.FirstOrDefault(r => r.Id == id);
             return Task.FromResult(rota);
         }
     }

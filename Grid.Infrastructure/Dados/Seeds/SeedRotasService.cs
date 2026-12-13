@@ -8,7 +8,7 @@ using NetTopologySuite.Geometries;
 namespace Grid.Infrastructure.Dados.Seeds;
 
 /// <summary>Carrega rotas iniciais a partir do recurso embutido rotas-iniciais.geojson de forma 100% idempotente.</summary>
-public sealed class SeedRotasService(AppDbContext dbContext) : ISeedRotasService
+public sealed class SeedRotasService : ISeedRotasService
 {
     private const int SridWgs84 = 4326;
     private const string SufixoRecursoGeoJson = "Dados.Seeds.rotas-iniciais.geojson";
@@ -20,6 +20,13 @@ public sealed class SeedRotasService(AppDbContext dbContext) : ISeedRotasService
 
     private static readonly GeometryFactory FabricaGeometria =
         NtsGeometryServices.Instance.CreateGeometryFactory(srid: SridWgs84);
+
+    private readonly AppDbContext _dbContext;
+
+    public SeedRotasService(AppDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
 
     public async Task<int> ExecutarAsync(CancellationToken cancellationToken = default)
     {
@@ -38,7 +45,7 @@ public sealed class SeedRotasService(AppDbContext dbContext) : ISeedRotasService
             .Select(r => r.Id)
             .ToList();
 
-        var idsExistentes = await dbContext.Rotas
+        var idsExistentes = await _dbContext.Rotas
             .AsNoTracking()
             .Where(r => idsCandidatos.Contains(r.Id))
             .Select(r => r.Id)
@@ -53,8 +60,8 @@ public sealed class SeedRotasService(AppDbContext dbContext) : ISeedRotasService
             return 0;
         }
 
-        dbContext.Rotas.AddRange(novasRotas);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        _dbContext.Rotas.AddRange(novasRotas);
+        await _dbContext.SaveChangesAsync(cancellationToken);
 
         return novasRotas.Count;
     }

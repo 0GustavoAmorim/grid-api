@@ -86,12 +86,25 @@ public class Rota : EntidadeBase
 }
 
 // Grid.Application/Modulos/Corrida/Servicos/TentativaService.cs (Regras e orquestração)
-public sealed class TentativaService(
-    IRotaRepository rotaRepository,
-    ITentativaRepository tentativaRepository,
-    ICalculoTempoService calculoTempoService,
-    IUsuarioAtual usuarioAtual) : ITentativaService
+public sealed class TentativaService : ITentativaService
 {
+    private readonly IRotaRepository _rotaRepository;
+    private readonly ITentativaRepository _tentativaRepository;
+    private readonly ICalculoTempoService _calculoTempoService;
+    private readonly IUsuarioAtual _usuarioAtual;
+
+    public TentativaService(
+        IRotaRepository rotaRepository,
+        ITentativaRepository tentativaRepository,
+        ICalculoTempoService calculoTempoService,
+        IUsuarioAtual usuarioAtual)
+    {
+        _rotaRepository = rotaRepository;
+        _tentativaRepository = tentativaRepository;
+        _calculoTempoService = calculoTempoService;
+        _usuarioAtual = usuarioAtual;
+    }
+
     public async Task<TentativaResponse> RegistrarTentativaAsync(
         Guid rotaId,
         RegistrarTentativaRequest request,
@@ -120,6 +133,7 @@ O projeto evolui a partir das 4 camadas em `.NET 10`, separando os módulos por 
 - **L (Substituição de Liskov):** Implementações de interfaces (ex.: `UsuarioAtualDesenvolvimento` vs. `UsuarioAtualJwt`) respeitam exatamente o mesmo contrato.
 - **I (Segregação de Interfaces):** Interfaces pequenas e focadas por caso de uso/leitura vs. escrita (ex.: `IRankingRotaRepository` separado de `ITentativaRepository`).
 - **D (Inversão de Dependência):** Controllers dependem apenas de interfaces de `Grid.Application`; serviços dependem apenas de interfaces de repositórios/serviços; nunca injete `AppDbContext` direto em Controller.
+- **Construtores clássicos em classes:** usar campos `private readonly` com prefixo `_` e construtor explícito para injeção de dependência (NÃO usar Primary Constructors em classes; manter `sealed record` apenas para DTOs).
 
 ---
 
@@ -197,6 +211,7 @@ Todo o ecossistema GRID utiliza 3 repositórios oficiais no GitHub (`0GustavoAmo
 - [ ] Todos os identificadores (entidades, propriedades, métodos, DTOs, tabelas, colunas, enums, endpoints) estão em **português (PT-BR)** sem acentos/ç?
 - [ ] As entidades em `Grid.Domain` estão **100% anêmicas** (apenas dados, sem regras de negócio ou validações internas)?
 - [ ] Regras de negócio, cálculos e validações estão em Services/Validators coesos (SOLID) com interfaces injetadas por DI?
+- [ ] Todas as classes utilizam **construtores clássicos** com campos `private readonly` (`_campo`) e construtor explícito (sem Primary Constructors em classes, mantendo `sealed record` apenas para DTOs)?
 - [ ] Mapeamentos Entidade ↔ DTO estão isolados em `Mappers/{Entidade}Mapper.cs` nativos (sem AutoMapper/bibliotecas externas) usando `new TipoExplicito(...)`?
 - [ ] Controllers são finos, usam `sealed record` DTOs com `<summary>`, `DateTimeOffset`, `CancellationToken` e não acessam `AppDbContext` diretamente?
 - [ ] Colunas geoespaciais usam `geography(..., 4326)` com índice `GIST`, e leituras EF Core usam `AsNoTracking()`?

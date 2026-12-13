@@ -7,15 +7,22 @@ namespace Grid.Api.Controllers;
 /// <summary>Endpoints de consulta de rotas cronometradas públicas.</summary>
 [ApiController]
 [Route("api/v1/rotas")]
-public sealed class RotasController(IRotaService rotaService) : ControllerBase
+public sealed class RotasController : ControllerBase
 {
+    private readonly IRotaService _rotaService;
+
+    public RotasController(IRotaService rotaService)
+    {
+        _rotaService = rotaService;
+    }
+
     /// <summary>Lista todas as rotas públicas disponíveis, priorizando rotas oficiais.</summary>
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<RotaResumoResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<RotaResumoResponse>>> ListarPublicasAsync(
         CancellationToken cancellationToken)
     {
-        var rotas = await rotaService.ListarPublicasAsync(cancellationToken);
+        var rotas = await _rotaService.ListarPublicasAsync(cancellationToken);
         return Ok(rotas);
     }
 
@@ -27,7 +34,7 @@ public sealed class RotasController(IRotaService rotaService) : ControllerBase
         Guid id,
         CancellationToken cancellationToken)
     {
-        var rota = await rotaService.ObterPorIdAsync(id, cancellationToken);
+        var rota = await _rotaService.ObterPorIdAsync(id, cancellationToken);
         return Ok(rota);
     }
 }
