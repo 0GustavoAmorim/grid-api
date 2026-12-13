@@ -1,5 +1,5 @@
+using Grid.Application.Comum.Excecoes;
 using Grid.Application.Modulos.Localizacao.Servicos;
-using Grid.Domain.Comum.Excecoes;
 using Grid.Domain.Modulos.Localizacao.Entidades;
 using Grid.Domain.Modulos.Localizacao.Repositorios;
 using NetTopologySuite;

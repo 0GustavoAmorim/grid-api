@@ -1,6 +1,6 @@
+using Grid.Application.Comum.Excecoes;
 using Grid.Application.Modulos.Localizacao.DTOs;
 using Grid.Application.Modulos.Localizacao.Interfaces;
-using Grid.Domain.Comum.Excecoes;
 using Grid.Domain.Modulos.Localizacao.Entidades;
 using Grid.Domain.Modulos.Localizacao.Repositorios;
 using NetTopologySuite.Geometries;
