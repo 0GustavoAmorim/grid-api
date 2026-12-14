@@ -21,7 +21,7 @@ public sealed class RotasPostGisTests : IAsyncLifetime
     public Task DisposeAsync() => _container.DisposeAsync().AsTask();
 
     [Fact]
-    public async Task MigrateESeedIdempotente_DevePopularTresRotasPostGisEPermitirLeituraViaRepositorio()
+    public async Task MigrateESeedIdempotente_DevePopularQuatroRotasPostGisEPermitirLeituraViaRepositorio()
     {
         var opcoes = new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(
@@ -38,9 +38,9 @@ public sealed class RotasPostGisTests : IAsyncLifetime
             var inseridasPrimeiraExecucao = await seedService.ExecutarAsync();
             var inseridasSegundaExecucao = await seedService.ExecutarAsync();
 
-            Assert.Equal(3, inseridasPrimeiraExecucao);
+            Assert.Equal(4, inseridasPrimeiraExecucao);
             Assert.Equal(0, inseridasSegundaExecucao);
-            Assert.Equal(3, await contextoMigracao.Rotas.CountAsync());
+            Assert.Equal(4, await contextoMigracao.Rotas.CountAsync());
         }
 
         await using var contextoLeitura = new AppDbContext(opcoes);
@@ -48,10 +48,11 @@ public sealed class RotasPostGisTests : IAsyncLifetime
 
         var rotas = await repositorio.ListarPublicasAsync(CancellationToken.None);
 
-        Assert.Equal(3, rotas.Count);
+        Assert.Equal(4, rotas.Count);
         Assert.Equal(
             [
                 "Autodromo Internacional de Curitiba - Trecho Oficial",
+                "Franco da Rocha - ETEC a Ponte da Barragem de Mairipora",
                 "Interlagos - S do Senna a Reta Oposta",
                 "Velo Citta - Circuito Principal"
             ],
