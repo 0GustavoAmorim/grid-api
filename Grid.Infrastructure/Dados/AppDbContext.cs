@@ -1,5 +1,6 @@
 using Grid.Domain.Comum;
 using Grid.Domain.Modulos.AuthGaragem.Entidades;
+using Grid.Domain.Modulos.Corrida.Entidades;
 using Grid.Domain.Modulos.Localizacao.Entidades;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +17,8 @@ public class AppDbContext : DbContext
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Piloto> Pilotos => Set<Piloto>();
     public DbSet<Rota> Rotas => Set<Rota>();
+    public DbSet<TentativaRota> TentativasRota => Set<TentativaRota>();
+    public DbSet<PontoTelemetria> PontosTelemetria => Set<PontoTelemetria>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
