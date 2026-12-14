@@ -137,6 +137,137 @@ namespace Grid.Infrastructure.Dados.Migrations
                     b.ToTable("usuarios", (string)null);
                 });
 
+            modelBuilder.Entity("Grid.Domain.Modulos.Corrida.Entidades.PontoTelemetria", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<double?>("AltitudeMetros")
+                        .HasColumnType("double precision")
+                        .HasColumnName("altitude_metros");
+
+                    b.Property<DateTimeOffset>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<double>("DirecaoGraus")
+                        .HasColumnType("double precision")
+                        .HasColumnName("direcao_graus");
+
+                    b.Property<Point>("Posicao")
+                        .IsRequired()
+                        .HasColumnType("geography (point, 4326)")
+                        .HasColumnName("posicao");
+
+                    b.Property<double?>("PrecisaoHorizontalMetros")
+                        .HasColumnType("double precision")
+                        .HasColumnName("precisao_horizontal_metros");
+
+                    b.Property<DateTimeOffset>("RegistradoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registrado_em");
+
+                    b.Property<int>("Sequencia")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequencia");
+
+                    b.Property<Guid>("TentativaRotaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tentativa_rota_id");
+
+                    b.Property<double>("VelocidadeKmh")
+                        .HasColumnType("double precision")
+                        .HasColumnName("velocidade_kmh");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Posicao");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Posicao"), "gist");
+
+                    b.HasIndex("TentativaRotaId", "Sequencia")
+                        .IsUnique();
+
+                    b.ToTable("pontos_telemetria", (string)null);
+                });
+
+            modelBuilder.Entity("Grid.Domain.Modulos.Corrida.Entidades.TentativaRota", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<double>("DistanciaPercorridaMetros")
+                        .HasColumnType("double precision")
+                        .HasColumnName("distancia_percorrida_metros");
+
+                    b.Property<DateTimeOffset>("FinalizadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finalizada_em");
+
+                    b.Property<DateTimeOffset>("IniciadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("iniciada_em");
+
+                    b.Property<string>("MotivoRejeicao")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("motivo_rejeicao");
+
+                    b.Property<Guid>("PilotoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("piloto_id");
+
+                    b.Property<Guid>("RotaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rota_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<TimeSpan>("TempoTotal")
+                        .HasColumnType("interval")
+                        .HasColumnName("tempo_total");
+
+                    b.Property<double>("VelocidadeMaximaKmh")
+                        .HasColumnType("double precision")
+                        .HasColumnName("velocidade_maxima_kmh");
+
+                    b.Property<double>("VelocidadeMediaKmh")
+                        .HasColumnType("double precision")
+                        .HasColumnName("velocidade_media_kmh");
+
+                    b.Property<double?>("ZeroACemSegundos")
+                        .HasColumnType("double precision")
+                        .HasColumnName("zero_a_cem_segundos");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PilotoId", "CriadoEm");
+
+                    b.HasIndex("RotaId", "Status", "TempoTotal");
+
+                    b.ToTable("tentativas_rota", (string)null);
+                });
+
             modelBuilder.Entity("Grid.Domain.Modulos.Localizacao.Entidades.Rota", b =>
                 {
                     b.Property<Guid>("Id")
@@ -258,9 +389,32 @@ namespace Grid.Infrastructure.Dados.Migrations
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("Grid.Domain.Modulos.Corrida.Entidades.PontoTelemetria", b =>
+                {
+                    b.HasOne("Grid.Domain.Modulos.Corrida.Entidades.TentativaRota", null)
+                        .WithMany("Pontos")
+                        .HasForeignKey("TentativaRotaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Grid.Domain.Modulos.Corrida.Entidades.TentativaRota", b =>
+                {
+                    b.HasOne("Grid.Domain.Modulos.Localizacao.Entidades.Rota", null)
+                        .WithMany()
+                        .HasForeignKey("RotaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Grid.Domain.Modulos.AuthGaragem.Entidades.Usuario", b =>
                 {
                     b.Navigation("Piloto");
+                });
+
+            modelBuilder.Entity("Grid.Domain.Modulos.Corrida.Entidades.TentativaRota", b =>
+                {
+                    b.Navigation("Pontos");
                 });
 #pragma warning restore 612, 618
         }
