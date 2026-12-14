@@ -1,0 +1,96 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "11111111-1111-4111-8111-111111111101",
+        "nome": "Interlagos - S do Senna a Reta Oposta",
+        "descricao": "Trecho clássico do Autódromo José Carlos Pace partindo da entrada do S do Senna, passando pela Curva do Sol até o final da Reta Oposta.",
+        "nomeLocalLargada": "Entrada do S do Senna - Interlagos",
+        "nomeLocalChegada": "Fim da Reta Oposta - Descida do Lago",
+        "distanciaMetros": 1280.00,
+        "raioLargadaMetros": 25.0,
+        "raioChegadaMetros": 25.0,
+        "toleranciaDesvioMetros": 35.0,
+        "oficial": true,
+        "publica": true,
+        "cidade": "São Paulo",
+        "estado": "SP"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-46.69725, -23.70110],
+          [-46.69860, -23.70245],
+          [-46.69940, -23.70315],
+          [-46.69885, -23.70420],
+          [-46.69740, -23.70495],
+          [-46.69510, -23.70565],
+          [-46.69295, -23.70615]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "11111111-1111-4111-8111-111111111102",
+        "nome": "Velo Citta - Circuito Principal",
+        "descricao": "Traçado completo do Autódromo Velo Città em Mogi Guaçu com curvas técnicas de média e alta velocidade e variações de elevação.",
+        "nomeLocalLargada": "Reta Principal - Velo Città",
+        "nomeLocalChegada": "Linha de Chegada - Velo Città",
+        "distanciaMetros": 3493.00,
+        "raioLargadaMetros": 25.0,
+        "raioChegadaMetros": 25.0,
+        "toleranciaDesvioMetros": 35.0,
+        "oficial": true,
+        "publica": true,
+        "cidade": "Mogi Guaçu",
+        "estado": "SP"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-47.06310, -22.34680],
+          [-47.06480, -22.34620],
+          [-47.06640, -22.34510],
+          [-47.06720, -22.34380],
+          [-47.06590, -22.34290],
+          [-47.06410, -22.34350],
+          [-47.06280, -22.34490],
+          [-47.06300, -22.34650]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "11111111-1111-4111-8111-111111111103",
+        "nome": "Autodromo Internacional de Curitiba - Trecho Oficial",
+        "descricao": "Segmento de alta velocidade no traçado histórico de Pinhais, combinando a reta principal, o S de baixa e a sequência rápida do miolo.",
+        "nomeLocalLargada": "Reta dos Boxes - Pinhais",
+        "nomeLocalChegada": "Curva da Vitória - Pinhais",
+        "distanciaMetros": 2150.00,
+        "raioLargadaMetros": 25.0,
+        "raioChegadaMetros": 25.0,
+        "toleranciaDesvioMetros": 35.0,
+        "oficial": true,
+        "publica": true,
+        "cidade": "Pinhais",
+        "estado": "PR"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-49.19520, -25.44610],
+          [-49.19780, -25.44600],
+          [-49.19950, -25.44520],
+          [-49.19980, -25.44390],
+          [-49.19810, -25.44330],
+          [-49.19620, -25.44410],
+          [-49.19490, -25.44530]
+        ]
+      }
+    }
+  ]
+}

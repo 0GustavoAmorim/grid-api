@@ -34,7 +34,7 @@ O GRID é um projeto brasileiro. Todo o código de domínio, aplicação, infrae
   - Repositories: `IRotaRepository` / `RotaRepository`, `ITentativaRepository` / `TentativaRepository`, `IRankingRotaRepository` / `RankingRotaRepository`.
   - Controllers: `RotasController`, `TentativasController`, `RankingController`, `PilotosController`, `GaragemController`.
   - Métodos: verbos claros em português + sufixo `Async` em operações assíncronas (ex.: `IniciarCorridaAsync`, `RegistrarTentativaAsync`, `ObterLiderDaRotaAsync`, `ListarRotasPublicasAsync`, `CalcularClasseCarro`).
-- **DTOs (Requests & Responses):** `sealed record` em português seguindo o padrão da skill `dotnet-webapi`:
+- **DTOs (Requests & Responses):** `sealed record` em português seguindo o padrão da skill `dotnet-webapi`, **1 tipo público por arquivo**, separados nas subpastas `DTOs/Requests/` e `DTOs/Responses/`:
   - Entrada: `Criar{Entidade}Request`, `Atualizar{Entidade}Request`, `Registrar{Acao}Request` (ex.: `RegistrarTentativaRequest`).
   - Saída: `{Entidade}Response`, `Lista{Entidade}Response` (ex.: `RotaResponse`, `LiderRotaResponse`, `ItemRankingRotaResponse`).
   - Sempre com comentários XML `<summary>` em português e datas usando `DateTimeOffset`.
@@ -65,6 +65,7 @@ O projeto adota **explicitamente o Modelo de Domínio Anêmico (Anemic Domain Mo
 - **Onde FICA a Lógica de Negócio:**
   - **Validação de entrada (formato, campos obrigatórios, intervalos):** em classes `AbstractValidator<T>` do **FluentValidation** (`Grid.Application/Modulos/{Modulo}/Validadores/`).
   - **Regras de negócio, cálculos e orquestração:** em **Services** dedicados e enxutos em `Grid.Application/Modulos/{Modulo}/Servicos/` (ex.: `CalculadoraClasseCarroService`, `CalculoTempoTentativaService`, `ValidadorAntiTrapacaService`, `TentativaService`).
+  - **Mapeamento Entidade ↔ DTO:** em classes estáticas nativas dedicadas em `Grid.Application/Modulos/{Modulo}/Mappers/{Entidade}Mapper.cs` (ex.: `RotaMapper`), **sem AutoMapper ou bibliotecas externas de mapeamento**, utilizando construtor explícito (`new TipoExplicito(...)`) em vez de `new(...)` implícito.
   - **Consultas, persistência e operações espaciais PostGIS/Dapper:** em **Repositories** em `Grid.Infrastructure/Modulos/{Modulo}/Repositorios/`.
 
 ### Exemplo do Padrão Esperado
@@ -85,12 +86,25 @@ public class Rota : EntidadeBase
 }
 
 // Grid.Application/Modulos/Corrida/Servicos/TentativaService.cs (Regras e orquestração)
-public sealed class TentativaService(
-    IRotaRepository rotaRepository,
-    ITentativaRepository tentativaRepository,
-    ICalculoTempoService calculoTempoService,
-    IUsuarioAtual usuarioAtual) : ITentativaService
+public sealed class TentativaService : ITentativaService
 {
+    private readonly IRotaRepository _rotaRepository;
+    private readonly ITentativaRepository _tentativaRepository;
+    private readonly ICalculoTempoService _calculoTempoService;
+    private readonly IUsuarioAtual _usuarioAtual;
+
+    public TentativaService(
+        IRotaRepository rotaRepository,
+        ITentativaRepository tentativaRepository,
+        ICalculoTempoService calculoTempoService,
+        IUsuarioAtual usuarioAtual)
+    {
+        _rotaRepository = rotaRepository;
+        _tentativaRepository = tentativaRepository;
+        _calculoTempoService = calculoTempoService;
+        _usuarioAtual = usuarioAtual;
+    }
+
     public async Task<TentativaResponse> RegistrarTentativaAsync(
         Guid rotaId,
         RegistrarTentativaRequest request,
@@ -107,8 +121,8 @@ public sealed class TentativaService(
 
 ### Estrutura de Camadas no Repositório (`Grid.slnx`)
 O projeto evolui a partir das 4 camadas em `.NET 10`, separando os módulos por **pastas e namespaces** (`Modulos/Localizacao`, `Modulos/Corrida`, `Modulos/AuthGaragem`, `Modulos/Match`):
-- **`Grid.Domain`**: Entidades anêmicas, enums, interfaces de repositório e exceções de negócio (`RegraNegocioException`, `RecursoNaoEncontradoException`). **Zero** dependência de EF Core ou Npgsql (apenas `NetTopologySuite` para tipos geoespaciais `Point`/`LineString`).
-- **`Grid.Application`**: DTOs (`sealed record`), interfaces de serviço, implementações de serviços (lógica de negócio e cálculos), validadores FluentValidation. Depende apenas de `Grid.Domain`.
+- **`Grid.Domain`**: Entidades anêmicas, enums e interfaces de repositório. **Zero** dependência de EF Core ou Npgsql (apenas `NetTopologySuite` para tipos geoespaciais `Point`/`LineString`).
+- **`Grid.Application`**: DTOs (`sealed record`), mappers nativos (`Mappers/{Entidade}Mapper.cs` sem bibliotecas externas), interfaces de serviço, implementações de serviços (lógica de negócio e cálculos), exceções de aplicação (`RegraNegocioException`, `RecursoNaoEncontradoException` em `Comum/Excecoes/`) e validadores FluentValidation. Depende apenas de `Grid.Domain`.
 - **`Grid.Infrastructure`**: `AppDbContext`, `IEntityTypeConfiguration<T>`, migrations EF Core, repositórios EF Core (escrita) e Dapper (consultas analíticas/ranking), seeders, integrações externas (Redis, Mapbox).
 - **`Grid.Api`**: Controllers finos, `Middleware/GlobalExceptionHandler.cs` (RFC 7807 `ProblemDetails`), registro de DI (`Program.cs`), OpenAPI nativo `.NET 10` e `Grid.Api.http`.
 - **`Grid.Tests`**: Testes unitários (`Unitarios/`) e testes de integração (`Integracao/`).
@@ -119,6 +133,8 @@ O projeto evolui a partir das 4 camadas em `.NET 10`, separando os módulos por 
 - **L (Substituição de Liskov):** Implementações de interfaces (ex.: `UsuarioAtualDesenvolvimento` vs. `UsuarioAtualJwt`) respeitam exatamente o mesmo contrato.
 - **I (Segregação de Interfaces):** Interfaces pequenas e focadas por caso de uso/leitura vs. escrita (ex.: `IRankingRotaRepository` separado de `ITentativaRepository`).
 - **D (Inversão de Dependência):** Controllers dependem apenas de interfaces de `Grid.Application`; serviços dependem apenas de interfaces de repositórios/serviços; nunca injete `AppDbContext` direto em Controller.
+- **Construtores clássicos em classes:** usar campos `private readonly` com prefixo `_` e construtor explícito para injeção de dependência (NÃO usar Primary Constructors em classes; manter `sealed record` apenas para DTOs).
+- **1 tipo público por arquivo (regra obrigatória):** cada classe, `record`, interface ou `enum` público em código de produção deve estar em seu próprio arquivo com o mesmo nome do tipo. DTOs devem ser separados em `DTOs/Requests/{Nome}Request.cs` e `DTOs/Responses/{Nome}Response.cs` (1 classe/record por arquivo; nunca agrupar múltiplos DTOs em um único arquivo nem declará-los dentro de arquivos de Controller).
 
 ---
 
@@ -154,12 +170,53 @@ Siga rigorosamente as skills complementares já instaladas no workspace:
 
 ---
 
+## 6. Governança Git, Branches, Commits & Pull Requests (GitHub MCP)
+
+Todo o ecossistema GRID utiliza 3 repositórios oficiais no GitHub (`0GustavoAmorim`):
+- **Back-end (.NET 10):** `0GustavoAmorim/grid-api`
+- **Mobile (React Native / Expo):** `0GustavoAmorim/grid-mobile`
+- **Admin Web (React / Vite):** `0GustavoAmorim/grid-admin`
+
+### Estratégia de Branches
+- **`main` (protegida — estável/produção):**
+  - **PROIBIDO** fazer push direto ou merge automático na `main`.
+  - Só recebe código via **Pull Request (`develop → main`)** após validação manual do usuário na branch `develop` e aprovação explícita no GitHub.
+- **`develop` (branch de desenvolvimento e validação):**
+  - Recebe as fatias/features via Pull Request (`feat/*`, `fix/*`, `chore/*`, `refactor/*` → `develop`) para testes integrados antes da promoção à `main`.
+- **Branches de feature/task (sempre curtas, criadas a partir de `develop`):**
+  - `feat/<nome-curto>` — nova funcionalidade ou fatia vertical (ex.: `feat/fatia-1-rotas-seed`).
+  - `fix/<nome-curto>` — correção de bug.
+  - `chore/<nome-curto>` — configuração, higiene técnica, dependências (ex.: `chore/fatia-0-base-ptbr`).
+  - `refactor/<nome-curto>` — refatoração sem mudança de comportamento.
+
+### Commits Pequenos e Descritivos (Conventional Commits em PT-BR)
+- Quebrar cada fatia em **commits pequenos e atômicos** por responsabilidade lógica (ex.: domínio/entidades, infraestrutura/DbContext, serviços/controllers, testes).
+- Usar prefixos padronizados em português sem acentos no assunto quando possível: `feat:`, `fix:`, `chore:`, `test:`, `refactor:`, `docs:`.
+
+### Pull Requests Obrigatórios (via MCP do GitHub)
+- Ao finalizar uma fatia/task com build limpo (**0 erros / 0 avisos**) e **100% dos testes aprovados**:
+  1. Fazer `git push -u origin <branch-da-task>`.
+  2. Abrir o PR via MCP do GitHub (`create_pull_request`) apontando para `develop` (ou `develop → main` quando o usuário solicitar promoção pós-validação).
+  3. A descrição do PR **deve sempre conter**:
+     - **O que foi alterado** (resumo objetivo dos arquivos/componentes).
+     - **Por que foi alterado** (contexto da fatia/regra).
+     - **Como testar / validar** (comandos de build/teste e requisições `.http`).
+     - **Checklist de conformidade** (`grid-padroes-projeto`).
+- **Nunca executar `merge_pull_request` na `main`** (e só fazer merge em `develop` se o usuário pedir explicitamente).
+- **Zero credenciais versionadas:** nunca commitar senhas, connection strings com senha ou tokens (nem de desenvolvimento local) em `docker-compose.yml` ou `appsettings*.json`; usar `.env` (ignorado pelo Git) + `.env.example` e `dotnet user-secrets`.
+
+---
+
 ## Checklist de Validação Antes de Concluir Qualquer Fatia
 
 - [ ] Todos os identificadores (entidades, propriedades, métodos, DTOs, tabelas, colunas, enums, endpoints) estão em **português (PT-BR)** sem acentos/ç?
 - [ ] As entidades em `Grid.Domain` estão **100% anêmicas** (apenas dados, sem regras de negócio ou validações internas)?
 - [ ] Regras de negócio, cálculos e validações estão em Services/Validators coesos (SOLID) com interfaces injetadas por DI?
+- [ ] Todas as classes utilizam **construtores clássicos** com campos `private readonly` (`_campo`) e construtor explícito (sem Primary Constructors em classes, mantendo `sealed record` apenas para DTOs)?
+- [ ] Mapeamentos Entidade ↔ DTO estão isolados em `Mappers/{Entidade}Mapper.cs` nativos (sem AutoMapper/bibliotecas externas) usando `new TipoExplicito(...)`?
+- [ ] Cada tipo público de produção está em seu próprio arquivo (**1 tipo público por arquivo**, com DTOs separados em `DTOs/Requests/` e `DTOs/Responses/`)?
 - [ ] Controllers são finos, usam `sealed record` DTOs com `<summary>`, `DateTimeOffset`, `CancellationToken` e não acessam `AppDbContext` diretamente?
 - [ ] Colunas geoespaciais usam `geography(..., 4326)` com índice `GIST`, e leituras EF Core usam `AsNoTracking()`?
 - [ ] `Grid.Api.http` foi atualizado com exemplos válidos e de erro para os novos endpoints?
 - [ ] `dotnet build Grid.slnx` passou com **0 erros e 0 avisos** e `dotnet test Grid.slnx` passou 100%?
+- [ ] Alterações estão em branch dedicada (criada de `develop`), divididas em commits pequenos, sem push direto na `main`, com PR descritivo aberto via MCP do GitHub?
