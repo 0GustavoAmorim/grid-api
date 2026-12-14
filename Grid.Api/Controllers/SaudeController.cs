@@ -1,12 +1,7 @@
+using Grid.Api.DTOs.Responses;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Grid.Api.Controllers;
-
-/// <summary>Resposta do endpoint de verificação de saúde da API GRID.</summary>
-public sealed record StatusSaudeResponse(
-    string Servico,
-    string Status,
-    DateTimeOffset HorarioUtc);
 
 /// <summary>Endpoint de monitoramento e verificação de disponibilidade da API.</summary>
 [ApiController]

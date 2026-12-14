@@ -50,5 +50,7 @@ internal sealed class RotaConfiguracao : IEntityTypeConfiguration<Rota>
         builder.HasIndex(r => r.PontoLargada).HasMethod("gist");
         builder.HasIndex(r => r.PontoChegada).HasMethod("gist");
         builder.HasIndex(r => r.Trajeto).HasMethod("gist");
+        builder.HasIndex(r => new { r.Publica, r.Oficial, r.Nome })
+            .IsDescending(false, true, false);
     }
 }

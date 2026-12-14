@@ -5,10 +5,19 @@ using Microsoft.AspNetCore.Mvc;
 namespace Grid.Api.Middleware;
 
 /// <summary>Tratador global de exceções retornando respostas padronizadas no formato RFC 7807 Problem Details.</summary>
-internal sealed class GlobalExceptionHandler(
-    IProblemDetailsService problemDetailsService,
-    ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
+internal sealed class GlobalExceptionHandler : IExceptionHandler
 {
+    private readonly IProblemDetailsService _problemDetailsService;
+    private readonly ILogger<GlobalExceptionHandler> _logger;
+
+    public GlobalExceptionHandler(
+        IProblemDetailsService problemDetailsService,
+        ILogger<GlobalExceptionHandler> logger)
+    {
+        _problemDetailsService = problemDetailsService;
+        _logger = logger;
+    }
+
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,
@@ -37,7 +46,7 @@ internal sealed class GlobalExceptionHandler(
         if (statusCode == 0)
             return false;
 
-        logger.LogWarning(exception, "Exceção tratada pela API [{CodigoErro}]: {Titulo}", codigoErro, titulo);
+        _logger.LogWarning(exception, "Exceção tratada pela API [{CodigoErro}]: {Titulo}", codigoErro, titulo);
 
         var problem = new ProblemDetails
         {
@@ -50,7 +59,7 @@ internal sealed class GlobalExceptionHandler(
 
         httpContext.Response.StatusCode = statusCode;
 
-        return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
+        return await _problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = httpContext,
             ProblemDetails = problem,

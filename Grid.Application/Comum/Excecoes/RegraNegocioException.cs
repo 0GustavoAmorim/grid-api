@@ -1,7 +1,13 @@
 namespace Grid.Application.Comum.Excecoes;
 
 /// <summary>Exceção lançada por serviços quando uma regra de negócio é violada.</summary>
-public sealed class RegraNegocioException(string codigo, string mensagem) : Exception(mensagem)
+public sealed class RegraNegocioException : Exception
 {
-    public string Codigo { get; } = codigo;
+    public RegraNegocioException(string codigo, string mensagem)
+        : base(mensagem)
+    {
+        Codigo = codigo;
+    }
+
+    public string Codigo { get; }
 }

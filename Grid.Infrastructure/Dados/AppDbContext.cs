@@ -6,8 +6,13 @@ using Microsoft.EntityFrameworkCore;
 namespace Grid.Infrastructure.Dados;
 
 /// <summary>Contexto EF Core principal da plataforma GRID configurado para PostgreSQL + PostGIS.</summary>
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public class AppDbContext : DbContext
 {
+    public AppDbContext(DbContextOptions<AppDbContext> options)
+        : base(options)
+    {
+    }
+
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Piloto> Pilotos => Set<Piloto>();
     public DbSet<Rota> Rotas => Set<Rota>();
