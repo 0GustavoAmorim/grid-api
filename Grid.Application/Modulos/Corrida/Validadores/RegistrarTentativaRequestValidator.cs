@@ -12,7 +12,9 @@ public sealed class RegistrarTentativaRequestValidator : AbstractValidator<Regis
             .NotNull()
             .WithMessage("A lista de pontos de telemetria é obrigatória.")
             .Must(pontos => pontos is { Count: >= 2 })
-            .WithMessage("A tentativa deve conter ao menos 2 pontos de telemetria.");
+            .WithMessage("A tentativa deve conter ao menos 2 pontos de telemetria.")
+            .Must(pontos => pontos is null || pontos.Count <= 20_000)
+            .WithMessage("A tentativa pode conter no máximo 20.000 pontos de telemetria.");
 
         RuleForEach(r => r.Pontos)
             .SetValidator(new PontoTelemetriaRequestValidator());

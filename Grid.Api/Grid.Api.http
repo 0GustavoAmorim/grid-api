@@ -26,6 +26,7 @@ Accept: application/json
 
 ### Registrar tentativa válida na rota Interlagos (seed inicial)
 POST {{baseUrl}}/api/v1/rotas/11111111-1111-4111-8111-111111111101/tentativas
+X-Dev-Piloto-Id: aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
 Content-Type: application/json
 Accept: application/json
 
@@ -66,6 +67,7 @@ Accept: application/json
 
 ### Registrar tentativa com payload inválido (esperado: 400 ValidationProblem)
 POST {{baseUrl}}/api/v1/rotas/11111111-1111-4111-8111-111111111101/tentativas
+X-Dev-Piloto-Id: aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
 Content-Type: application/json
 Accept: application/json
 

@@ -87,7 +87,7 @@ public static class TentativaRotaMapper
         {
             entidades.Add(new PontoTelemetria
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.CreateVersion7(),
                 TentativaRotaId = tentativaRotaId,
                 Sequencia = ponto.Sequencia,
                 Posicao = fabricaGeometria.CreatePoint(new Coordinate(ponto.Longitude, ponto.Latitude)),

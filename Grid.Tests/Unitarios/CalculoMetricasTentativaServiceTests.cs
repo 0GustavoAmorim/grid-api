@@ -49,6 +49,22 @@ public sealed class CalculoMetricasTentativaServiceTests
     }
 
     [Fact]
+    public void Calcular_DeveRetornarZeroACemNulo_QuandoLargadaForLancadaAcimaDeCincoKmh()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 14, 10, 0, 0, TimeSpan.Zero);
+        var pontos = new[]
+        {
+            new PontoTelemetriaRequest(1, -46.69725, -23.70110, 80.0, 200.0, null, null, t0),
+            new PontoTelemetriaRequest(2, -46.69860, -23.70245, 110.0, 215.0, null, null, t0.AddSeconds(2))
+        };
+
+        var metricas = _servico.Calcular(pontos);
+
+        Assert.Null(metricas.ZeroACemSegundos);
+        Assert.Equal(110.0, metricas.VelocidadeMaximaKmh);
+    }
+
+    [Fact]
     public void Calcular_DeveLancarRegraNegocioException_QuandoTempoTotalForZero()
     {
         var t0 = new DateTimeOffset(2026, 12, 14, 10, 0, 0, TimeSpan.Zero);

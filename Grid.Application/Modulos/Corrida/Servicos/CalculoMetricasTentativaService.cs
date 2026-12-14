@@ -62,10 +62,7 @@ public sealed class CalculoMetricasTentativaService : ICalculoMetricasTentativaS
 
     private static double? CalcularZeroACemSegundos(IReadOnlyList<PontoTelemetriaRequest> pontos)
     {
-        if (pontos[0].VelocidadeKmh >= VelocidadeAlvoZeroACemKmh)
-            return null;
-
-        var indiceInicio = 0;
+        int? indiceInicio = pontos[0].VelocidadeKmh <= VelocidadeLimiarLargadaParadaKmh ? 0 : null;
 
         for (var i = 1; i < pontos.Count; i++)
         {
@@ -80,6 +77,9 @@ public sealed class CalculoMetricasTentativaService : ICalculoMetricasTentativaS
             if (pontoAtual.VelocidadeKmh < VelocidadeAlvoZeroACemKmh)
                 continue;
 
+            if (!indiceInicio.HasValue)
+                return null;
+
             var pontoAnterior = pontos[i - 1];
             var diferencaVelocidade = pontoAtual.VelocidadeKmh - pontoAnterior.VelocidadeKmh;
             var fator = diferencaVelocidade > 0
@@ -88,7 +88,7 @@ public sealed class CalculoMetricasTentativaService : ICalculoMetricasTentativaS
 
             var duracaoSegmento = pontoAtual.RegistradoEm - pontoAnterior.RegistradoEm;
             var instanteCem = pontoAnterior.RegistradoEm + TimeSpan.FromTicks((long)(duracaoSegmento.Ticks * fator));
-            var tempoZeroACem = (instanteCem - pontos[indiceInicio].RegistradoEm).TotalSeconds;
+            var tempoZeroACem = (instanteCem - pontos[indiceInicio.Value].RegistradoEm).TotalSeconds;
 
             return tempoZeroACem > 0 ? Math.Round(tempoZeroACem, 3) : null;
         }

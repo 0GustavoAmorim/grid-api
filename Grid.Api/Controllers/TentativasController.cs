@@ -46,11 +46,11 @@ public sealed class TentativasController : ControllerBase
         }
 
         var tentativa = await _tentativaService.RegistrarTentativaAsync(rotaId, request, cancellationToken);
-        return CreatedAtAction(nameof(ObterPorIdAsync), new { id = tentativa.Id }, tentativa);
+        return CreatedAtRoute("ObterTentativaPorId", new { id = tentativa.Id }, tentativa);
     }
 
     /// <summary>Obtém os detalhes de uma tentativa registrada pelo seu identificador.</summary>
-    [HttpGet("tentativas/{id:guid}")]
+    [HttpGet("tentativas/{id:guid}", Name = "ObterTentativaPorId")]
     [ProducesResponseType<TentativaDetalheResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<TentativaDetalheResponse>> ObterPorIdAsync(

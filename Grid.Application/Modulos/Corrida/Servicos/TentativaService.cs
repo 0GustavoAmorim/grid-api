@@ -105,7 +105,7 @@ public sealed class TentativaService : ITentativaService
 
         var metricas = _calculoMetricasService.Calcular(pontosTrecho);
         var agora = DateTimeOffset.UtcNow;
-        var tentativaId = Guid.NewGuid();
+        var tentativaId = Guid.CreateVersion7();
 
         var tentativa = new TentativaRota
         {
