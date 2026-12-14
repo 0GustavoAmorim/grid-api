@@ -1,3 +1,4 @@
+using Grid.Application.Comum.DTOs.Responses;
 using Grid.Application.Modulos.Localizacao.DTOs.Responses;
 using Grid.Application.Modulos.Localizacao.Interfaces;
 using Microsoft.AspNetCore.Mvc;
@@ -16,13 +17,16 @@ public sealed class RotasController : ControllerBase
         _rotaService = rotaService;
     }
 
-    /// <summary>Lista todas as rotas públicas disponíveis, priorizando rotas oficiais.</summary>
+    /// <summary>Lista as rotas públicas disponíveis de forma paginada, priorizando rotas oficiais.</summary>
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<RotaResumoResponse>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<RotaResumoResponse>>> ListarPublicasAsync(
-        CancellationToken cancellationToken)
+    [ProducesResponseType<ListaPaginadaResponse<RotaResumoResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<ListaPaginadaResponse<RotaResumoResponse>>> ListarPublicasAsync(
+        [FromQuery] int pagina = 1,
+        [FromQuery] int tamanhoPagina = 20,
+        CancellationToken cancellationToken = default)
     {
-        var rotas = await _rotaService.ListarPublicasAsync(cancellationToken);
+        var rotas = await _rotaService.ListarPublicasAsync(pagina, tamanhoPagina, cancellationToken);
         return Ok(rotas);
     }
 
