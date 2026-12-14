@@ -3,11 +3,15 @@ using FluentValidation;
 using Grid.Api.Middleware;
 using Grid.Api.Servicos;
 using Grid.Application.Comum.Interfaces;
+using Grid.Application.Modulos.Corrida.Interfaces;
+using Grid.Application.Modulos.Corrida.Servicos;
 using Grid.Application.Modulos.Localizacao.Interfaces;
 using Grid.Application.Modulos.Localizacao.Servicos;
+using Grid.Domain.Modulos.Corrida.Repositorios;
 using Grid.Domain.Modulos.Localizacao.Repositorios;
 using Grid.Infrastructure.Dados;
 using Grid.Infrastructure.Dados.Seeds;
+using Grid.Infrastructure.Modulos.Corrida.Repositorios;
 using Grid.Infrastructure.Modulos.Localizacao.Repositorios;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,6 +32,10 @@ builder.Services.AddValidatorsFromAssemblyContaining<IUsuarioAtual>();
 builder.Services.AddScoped<IRotaRepository, RotaRepository>();
 builder.Services.AddScoped<IRotaService, RotaService>();
 builder.Services.AddScoped<ISeedRotasService, SeedRotasService>();
+builder.Services.AddScoped<ITentativaRepository, TentativaRepository>();
+builder.Services.AddScoped<IVerificadorCercaRotaRepository, VerificadorCercaRotaRepository>();
+builder.Services.AddScoped<ICalculoMetricasTentativaService, CalculoMetricasTentativaService>();
+builder.Services.AddScoped<ITentativaService, TentativaService>();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
