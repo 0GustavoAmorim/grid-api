@@ -17,6 +17,7 @@ internal sealed class GlobalExceptionHandler : IExceptionHandler
         _problemDetailsService = problemDetailsService;
         _logger = logger;
     }
+
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,

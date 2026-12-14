@@ -89,6 +89,11 @@ public sealed class SeedRotasService : ISeedRotasService
 
     private static Rota ConverterParaRota(FeicaoGeoJson feicao)
     {
+        if (feicao.Propriedades.Id == Guid.Empty)
+        {
+            throw new InvalidOperationException("A rota do GeoJSON deve possuir um Id válido.");
+        }
+
         if (!string.Equals(feicao.Geometria.Tipo, "LineString", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException(

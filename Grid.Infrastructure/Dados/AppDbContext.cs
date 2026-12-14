@@ -12,6 +12,7 @@ public class AppDbContext : DbContext
         : base(options)
     {
     }
+
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Piloto> Pilotos => Set<Piloto>();
     public DbSet<Rota> Rotas => Set<Rota>();

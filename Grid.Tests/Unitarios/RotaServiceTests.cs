@@ -1,6 +1,7 @@
 using Grid.Application.Comum.Excecoes;
 using Grid.Application.Modulos.Localizacao.Servicos;
 using Grid.Domain.Modulos.Localizacao.Entidades;
+using Grid.Domain.Modulos.Localizacao.Projecoes;
 using Grid.Domain.Modulos.Localizacao.Repositorios;
 using NetTopologySuite;
 using NetTopologySuite.Geometries;
@@ -154,13 +155,25 @@ public sealed class RotaServiceTests
 
         public CancellationToken UltimoCancellationToken { get; private set; }
 
-        public Task<IReadOnlyList<Rota>> ListarPublicasAsync(CancellationToken cancellationToken)
+        public Task<IReadOnlyList<RotaResumoLeitura>> ListarPublicasAsync(CancellationToken cancellationToken)
         {
             UltimoCancellationToken = cancellationToken;
-            IReadOnlyList<Rota> publicas = _rotas
+            IReadOnlyList<RotaResumoLeitura> publicas = _rotas
                 .Where(r => r.Publica)
                 .OrderByDescending(r => r.Oficial)
                 .ThenBy(r => r.Nome)
+                .Select(r => new RotaResumoLeitura(
+                    r.Id,
+                    r.Nome,
+                    r.DistanciaMetros,
+                    r.PontoLargada,
+                    r.PontoChegada,
+                    r.NomeLocalLargada,
+                    r.NomeLocalChegada,
+                    r.Oficial,
+                    r.Cidade,
+                    r.Estado,
+                    r.CriadoEm))
                 .ToArray();
 
             return Task.FromResult(publicas);

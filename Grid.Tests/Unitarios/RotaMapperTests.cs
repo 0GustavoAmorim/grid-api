@@ -1,5 +1,6 @@
 using Grid.Application.Modulos.Localizacao.Mappers;
 using Grid.Domain.Modulos.Localizacao.Entidades;
+using Grid.Domain.Modulos.Localizacao.Projecoes;
 using NetTopologySuite;
 using NetTopologySuite.Geometries;
 using Xunit;
@@ -23,12 +24,24 @@ public sealed class RotaMapperTests
     }
 
     [Fact]
-    public void ParaResumo_DeveMapearTodosOsCamposDaRota()
+    public void ParaResumo_DeveMapearTodosOsCamposDaProjecaoDeLeitura()
     {
         var criadoEm = new DateTimeOffset(2026, 12, 12, 18, 30, 0, TimeSpan.Zero);
         var rota = CriarRotaExemplo(criadoEm);
+        var projecao = new RotaResumoLeitura(
+            Id: rota.Id,
+            Nome: rota.Nome,
+            DistanciaMetros: rota.DistanciaMetros,
+            PontoLargada: rota.PontoLargada,
+            PontoChegada: rota.PontoChegada,
+            NomeLocalLargada: rota.NomeLocalLargada,
+            NomeLocalChegada: rota.NomeLocalChegada,
+            Oficial: rota.Oficial,
+            Cidade: rota.Cidade,
+            Estado: rota.Estado,
+            CriadoEm: rota.CriadoEm);
 
-        var resumo = rota.ParaResumo();
+        var resumo = projecao.ParaResumo();
 
         Assert.Equal(rota.Id, resumo.Id);
         Assert.Equal(rota.Nome, resumo.Nome);

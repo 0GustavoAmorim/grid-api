@@ -1,4 +1,5 @@
 using Grid.Domain.Modulos.Localizacao.Entidades;
+using Grid.Domain.Modulos.Localizacao.Projecoes;
 using Grid.Domain.Modulos.Localizacao.Repositorios;
 using Grid.Infrastructure.Dados;
 using Microsoft.EntityFrameworkCore;
@@ -15,13 +16,26 @@ public sealed class RotaRepository : IRotaRepository
         _dbContext = dbContext;
     }
 
-    public async Task<IReadOnlyList<Rota>> ListarPublicasAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<RotaResumoLeitura>> ListarPublicasAsync(CancellationToken cancellationToken)
     {
         return await _dbContext.Rotas
             .AsNoTracking()
             .Where(r => r.Publica)
             .OrderByDescending(r => r.Oficial)
             .ThenBy(r => r.Nome)
+            .Take(50)
+            .Select(r => new RotaResumoLeitura(
+                r.Id,
+                r.Nome,
+                r.DistanciaMetros,
+                r.PontoLargada,
+                r.PontoChegada,
+                r.NomeLocalLargada,
+                r.NomeLocalChegada,
+                r.Oficial,
+                r.Cidade,
+                r.Estado,
+                r.CriadoEm))
             .ToListAsync(cancellationToken);
     }
 

@@ -56,7 +56,7 @@ if (app.Environment.IsDevelopment())
         {
             await using var escopo = app.Services.CreateAsyncScope();
             var seedRotasService = escopo.ServiceProvider.GetRequiredService<ISeedRotasService>();
-            var inseridas = await seedRotasService.ExecutarAsync();
+            var inseridas = await seedRotasService.ExecutarAsync(app.Lifetime.ApplicationStopping);
             app.Logger.LogInformation("Seed inicial de rotas concluído. Rotas inseridas: {Quantidade}.", inseridas);
         }
         catch (Exception ex)

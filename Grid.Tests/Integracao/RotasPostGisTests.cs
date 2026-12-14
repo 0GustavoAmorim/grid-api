@@ -59,15 +59,11 @@ public sealed class RotasPostGisTests : IAsyncLifetime
 
         foreach (var rota in rotas)
         {
-            Assert.True(rota.Publica);
             Assert.True(rota.DistanciaMetros > 0);
             Assert.NotNull(rota.PontoLargada);
             Assert.NotNull(rota.PontoChegada);
-            Assert.NotNull(rota.Trajeto);
             Assert.Equal(SridWgs84, rota.PontoLargada.SRID);
             Assert.Equal(SridWgs84, rota.PontoChegada.SRID);
-            Assert.Equal(SridWgs84, rota.Trajeto.SRID);
-            Assert.True(rota.Trajeto.NumPoints >= 2);
         }
 
         var interlagos = await repositorio.ObterPorIdAsync(IdInterlagos, CancellationToken.None);
@@ -78,6 +74,7 @@ public sealed class RotasPostGisTests : IAsyncLifetime
         Assert.Equal(SridWgs84, interlagos.PontoLargada.SRID);
         Assert.Equal(SridWgs84, interlagos.PontoChegada.SRID);
         Assert.Equal(SridWgs84, interlagos.Trajeto.SRID);
+        Assert.True(interlagos.Trajeto.NumPoints >= 2);
         Assert.Equal(-46.69725, interlagos.PontoLargada.X, precision: 5);
         Assert.Equal(-23.70110, interlagos.PontoLargada.Y, precision: 5);
         Assert.Equal(-46.69295, interlagos.PontoChegada.X, precision: 5);

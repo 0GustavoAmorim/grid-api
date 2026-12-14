@@ -1,5 +1,6 @@
 using Grid.Application.Modulos.Localizacao.DTOs.Responses;
 using Grid.Domain.Modulos.Localizacao.Entidades;
+using Grid.Domain.Modulos.Localizacao.Projecoes;
 using NetTopologySuite.Geometries;
 
 namespace Grid.Application.Modulos.Localizacao.Mappers;
@@ -7,8 +8,8 @@ namespace Grid.Application.Modulos.Localizacao.Mappers;
 /// <summary>Métodos de extensão para mapeamento nativo entre entidades de localização e DTOs de resposta.</summary>
 public static class RotaMapper
 {
-    /// <summary>Converte uma entidade <see cref="Rota"/> para <see cref="RotaResumoResponse"/>.</summary>
-    public static RotaResumoResponse ParaResumo(this Rota rota)
+    /// <summary>Converte uma projeção <see cref="RotaResumoLeitura"/> para <see cref="RotaResumoResponse"/>.</summary>
+    public static RotaResumoResponse ParaResumo(this RotaResumoLeitura rota)
     {
         ArgumentNullException.ThrowIfNull(rota);
 
