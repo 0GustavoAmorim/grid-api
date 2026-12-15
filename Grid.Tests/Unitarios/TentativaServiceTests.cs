@@ -1,6 +1,8 @@
 using Grid.Application.Comum.Excecoes;
 using Grid.Application.Comum.Interfaces;
 using Grid.Application.Modulos.Corrida.DTOs.Requests;
+using Grid.Application.Modulos.Corrida.Interfaces;
+using Grid.Application.Modulos.Corrida.Modelos;
 using Grid.Application.Modulos.Corrida.Servicos;
 using Grid.Domain.Comum.Projecoes;
 using Grid.Domain.Modulos.Corrida.Entidades;
@@ -48,6 +50,7 @@ public sealed class TentativaServiceTests
             tentativaRepo,
             verificadorRepo,
             metricasService,
+            new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
             usuarioAtual);
 
         var resposta = await service.RegistrarTentativaAsync(rotaId, request, CancellationToken.None);
@@ -55,6 +58,7 @@ public sealed class TentativaServiceTests
         Assert.Equal(rotaId, resposta.RotaId);
         Assert.Equal(pilotoId, resposta.PilotoId);
         Assert.Equal(StatusTentativa.Verificada, resposta.Status);
+        Assert.Null(resposta.MotivoRejeicao);
         Assert.Equal(3, resposta.QuantidadePontos);
         Assert.Equal(t0.AddSeconds(5), resposta.IniciadaEm);
         Assert.Equal(t0.AddSeconds(35), resposta.FinalizadaEm);
@@ -62,6 +66,35 @@ public sealed class TentativaServiceTests
         Assert.Equal(150.0, resposta.VelocidadeMaximaKmh);
         Assert.NotNull(tentativaRepo.UltimaAdicionada);
         Assert.Equal(3, tentativaRepo.UltimaAdicionada.Pontos.Count);
+    }
+
+    [Fact]
+    public async Task RegistrarTentativaAsync_DeveSalvarComoRejeitadaComMotivo_QuandoAntiTrapacaReprovar()
+    {
+        var rotaId = Guid.Parse("11111111-1111-4111-8111-111111111101");
+        var pilotoId = Guid.Parse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+
+        var rotaRepo = new RotaRepositoryFalso(CriarRotaPublica(rotaId, publica: true));
+        var tentativaRepo = new TentativaRepositoryFalso();
+        var verificadorRepo = new VerificadorCercaFalso(new ResultadoPassagemCercas(IndiceLargada: 0, IndiceChegada: 1));
+        var validadorFalso = new ValidadorAntiTrapacaFalso(
+            new ResultadoAntiTrapaca(false, ["Desvio do trajeto", "Salto de GPS"]));
+
+        var service = new TentativaService(
+            rotaRepo,
+            tentativaRepo,
+            verificadorRepo,
+            new CalculoMetricasTentativaService(),
+            validadorFalso,
+            new UsuarioAtualFalso(pilotoId, estaAutenticado: true));
+
+        var resposta = await service.RegistrarTentativaAsync(rotaId, CriarRequestMinimo(), CancellationToken.None);
+
+        Assert.Equal(StatusTentativa.Rejeitada, resposta.Status);
+        Assert.Equal("Desvio do trajeto; Salto de GPS", resposta.MotivoRejeicao);
+        Assert.NotNull(tentativaRepo.UltimaAdicionada);
+        Assert.Equal(StatusTentativa.Rejeitada, tentativaRepo.UltimaAdicionada.Status);
+        Assert.Equal("Desvio do trajeto; Salto de GPS", tentativaRepo.UltimaAdicionada.MotivoRejeicao);
     }
 
     [Fact]
@@ -130,6 +163,7 @@ public sealed class TentativaServiceTests
             new TentativaRepositoryFalso(),
             new VerificadorCercaFalso(resultadoCercas),
             new CalculoMetricasTentativaService(),
+            new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
             new UsuarioAtualFalso(Guid.NewGuid(), estaAutenticado));
     }
 
@@ -205,6 +239,18 @@ public sealed class TentativaServiceTests
         public Task<ResultadoPassagemCercas> VerificarPassagemLargadaChegadaAsync(
             Guid rotaId,
             IReadOnlyList<PontoVerificacaoCerca> pontos,
+            CancellationToken cancellationToken)
+            => Task.FromResult(_resultado);
+    }
+
+    private sealed class ValidadorAntiTrapacaFalso : IValidadorAntiTrapacaService
+    {
+        private readonly ResultadoAntiTrapaca _resultado;
+
+        public ValidadorAntiTrapacaFalso(ResultadoAntiTrapaca resultado) => _resultado = resultado;
+
+        public Task<ResultadoAntiTrapaca> ValidarAsync(
+            ContextoAntiTrapaca contexto,
             CancellationToken cancellationToken)
             => Task.FromResult(_resultado);
     }
