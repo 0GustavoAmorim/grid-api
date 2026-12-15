@@ -12,8 +12,16 @@ Accept: application/json
 GET {{baseUrl}}/openapi/v1.json
 Accept: application/json
 
-### Listar rotas públicas
-GET {{baseUrl}}/api/v1/rotas
+### Listar rotas públicas (página 1, tamanho 2)
+GET {{baseUrl}}/api/v1/rotas?pagina=1&tamanhoPagina=2
+Accept: application/json
+
+### Listar rotas públicas (página 2, tamanho 2)
+GET {{baseUrl}}/api/v1/rotas?pagina=2&tamanhoPagina=2
+Accept: application/json
+
+### Listar rotas públicas com página inválida (esperado: 422 ProblemDetails)
+GET {{baseUrl}}/api/v1/rotas?pagina=0
 Accept: application/json
 
 ### Obter detalhes de rota existente (seed inicial)

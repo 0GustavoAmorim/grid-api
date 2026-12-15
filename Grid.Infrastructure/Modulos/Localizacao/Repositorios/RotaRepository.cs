@@ -1,3 +1,4 @@
+using Grid.Domain.Comum.Projecoes;
 using Grid.Domain.Modulos.Localizacao.Entidades;
 using Grid.Domain.Modulos.Localizacao.Projecoes;
 using Grid.Domain.Modulos.Localizacao.Repositorios;
@@ -16,14 +17,23 @@ public sealed class RotaRepository : IRotaRepository
         _dbContext = dbContext;
     }
 
-    public async Task<IReadOnlyList<RotaResumoLeitura>> ListarPublicasAsync(CancellationToken cancellationToken)
+    public async Task<ResultadoPaginado<RotaResumoLeitura>> ListarPublicasAsync(
+        int pagina,
+        int tamanhoPagina,
+        CancellationToken cancellationToken)
     {
-        return await _dbContext.Rotas
+        var consulta = _dbContext.Rotas
             .AsNoTracking()
-            .Where(r => r.Publica)
+            .Where(r => r.Publica);
+
+        var totalItens = await consulta.CountAsync(cancellationToken);
+
+        var itens = await consulta
             .OrderByDescending(r => r.Oficial)
             .ThenBy(r => r.Nome)
-            .Take(50)
+            .ThenBy(r => r.Id)
+            .Skip((pagina - 1) * tamanhoPagina)
+            .Take(tamanhoPagina)
             .Select(r => new RotaResumoLeitura(
                 r.Id,
                 r.Nome,
@@ -37,6 +47,8 @@ public sealed class RotaRepository : IRotaRepository
                 r.Estado,
                 r.CriadoEm))
             .ToListAsync(cancellationToken);
+
+        return new ResultadoPaginado<RotaResumoLeitura>(itens, pagina, tamanhoPagina, totalItens);
     }
 
     public async Task<Rota?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken)
