@@ -2,6 +2,7 @@ using Grid.Application.Comum.Excecoes;
 using Grid.Application.Comum.Interfaces;
 using Grid.Application.Modulos.Corrida.DTOs.Requests;
 using Grid.Application.Modulos.Corrida.Servicos;
+using Grid.Domain.Comum.Projecoes;
 using Grid.Domain.Modulos.Corrida.Entidades;
 using Grid.Domain.Modulos.Corrida.Enums;
 using Grid.Domain.Modulos.Corrida.Projecoes;
@@ -171,8 +172,11 @@ public sealed class TentativaServiceTests
 
         public RotaRepositoryFalso(Rota? rota) => _rota = rota;
 
-        public Task<IReadOnlyList<RotaResumoLeitura>> ListarPublicasAsync(CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<RotaResumoLeitura>>([]);
+        public Task<ResultadoPaginado<RotaResumoLeitura>> ListarPublicasAsync(
+            int pagina,
+            int tamanhoPagina,
+            CancellationToken cancellationToken)
+            => Task.FromResult(new ResultadoPaginado<RotaResumoLeitura>([], pagina, tamanhoPagina, 0));
 
         public Task<Rota?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken)
             => Task.FromResult(_rota is not null && _rota.Id == id ? _rota : null);
