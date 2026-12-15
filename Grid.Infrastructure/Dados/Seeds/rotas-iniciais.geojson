@@ -91,6 +91,35 @@
           [-49.19490, -25.44530]
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "11111111-1111-4111-8111-111111111104",
+        "nome": "Franco da Rocha - ETEC a Ponte da Barragem de Mairipora",
+        "descricao": "Trecho de referencia da ETEC Dr. Emilio Hernandez Aguilar (Estrada do Governo) ate o inicio da ponte da barragem da Represa Paiva Castro em Mairipora.",
+        "nomeLocalLargada": "ETEC Dr. Emilio Hernandez Aguilar - Franco da Rocha",
+        "nomeLocalChegada": "Inicio da Ponte da Barragem - Represa de Mairipora",
+        "distanciaMetros": 6200.00,
+        "raioLargadaMetros": 30.0,
+        "raioChegadaMetros": 30.0,
+        "toleranciaDesvioMetros": 45.0,
+        "oficial": true,
+        "publica": true,
+        "cidade": "Franco da Rocha",
+        "estado": "SP"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-46.72500, -23.33500],
+          [-46.71650, -23.33420],
+          [-46.70780, -23.33310],
+          [-46.69840, -23.33180],
+          [-46.68890, -23.33060],
+          [-46.67890, -23.32970]
+        ]
+      }
     }
   ]
 }

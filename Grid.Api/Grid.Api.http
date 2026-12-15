@@ -28,6 +28,76 @@ Accept: application/json
 GET {{baseUrl}}/api/v1/rotas/11111111-1111-4111-8111-111111111101
 Accept: application/json
 
+### Obter detalhes da rota Franco da Rocha - ETEC a Ponte da Barragem de Mairipora (seed inicial)
+GET {{baseUrl}}/api/v1/rotas/11111111-1111-4111-8111-111111111104
+Accept: application/json
+
 ### Obter rota inexistente (esperado: 404 ProblemDetails)
 GET {{baseUrl}}/api/v1/rotas/00000000-0000-0000-0000-000000000000
+Accept: application/json
+
+### Registrar tentativa válida na rota Interlagos (seed inicial)
+POST {{baseUrl}}/api/v1/rotas/11111111-1111-4111-8111-111111111101/tentativas
+X-Dev-Piloto-Id: aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+Content-Type: application/json
+Accept: application/json
+
+{
+  "pontos": [
+    {
+      "sequencia": 1,
+      "longitude": -46.69725,
+      "latitude": -23.70110,
+      "velocidadeKmh": 0.0,
+      "direcaoGraus": 200.0,
+      "altitudeMetros": 775.0,
+      "precisaoHorizontalMetros": 4.5,
+      "registradoEm": "2026-12-14T10:00:00Z"
+    },
+    {
+      "sequencia": 2,
+      "longitude": -46.69860,
+      "latitude": -23.70245,
+      "velocidadeKmh": 105.0,
+      "direcaoGraus": 215.0,
+      "altitudeMetros": 772.0,
+      "precisaoHorizontalMetros": 4.2,
+      "registradoEm": "2026-12-14T10:00:08Z"
+    },
+    {
+      "sequencia": 3,
+      "longitude": -46.69295,
+      "latitude": -23.70615,
+      "velocidadeKmh": 162.0,
+      "direcaoGraus": 140.0,
+      "altitudeMetros": 768.0,
+      "precisaoHorizontalMetros": 4.0,
+      "registradoEm": "2026-12-14T10:00:36Z"
+    }
+  ]
+}
+
+### Registrar tentativa com payload inválido (esperado: 400 ValidationProblem)
+POST {{baseUrl}}/api/v1/rotas/11111111-1111-4111-8111-111111111101/tentativas
+X-Dev-Piloto-Id: aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+Content-Type: application/json
+Accept: application/json
+
+{
+  "pontos": [
+    {
+      "sequencia": 1,
+      "longitude": -46.69725,
+      "latitude": -23.70110,
+      "velocidadeKmh": 0.0,
+      "direcaoGraus": 200.0,
+      "altitudeMetros": null,
+      "precisaoHorizontalMetros": null,
+      "registradoEm": "2026-12-14T10:00:00Z"
+    }
+  ]
+}
+
+### Obter tentativa por Id inexistente (esperado: 404 ProblemDetails)
+GET {{baseUrl}}/api/v1/tentativas/00000000-0000-0000-0000-000000000000
 Accept: application/json
