@@ -115,9 +115,14 @@ public sealed class TentativaService : ITentativaService
         var status = resultadoAntiTrapaca.Aprovada
             ? StatusTentativa.Verificada
             : StatusTentativa.Rejeitada;
-        var motivoRejeicao = resultadoAntiTrapaca.Aprovada
-            ? null
-            : string.Join("; ", resultadoAntiTrapaca.Motivos);
+        string? motivoRejeicao = null;
+        if (!resultadoAntiTrapaca.Aprovada)
+        {
+            var motivoCompleto = string.Join("; ", resultadoAntiTrapaca.Motivos);
+            motivoRejeicao = motivoCompleto.Length > 500
+                ? motivoCompleto[..500]
+                : motivoCompleto;
+        }
 
         var agora = DateTimeOffset.UtcNow;
         var tentativaId = Guid.CreateVersion7();

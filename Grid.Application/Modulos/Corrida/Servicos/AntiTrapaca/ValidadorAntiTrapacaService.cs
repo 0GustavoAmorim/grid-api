@@ -25,9 +25,11 @@ public sealed class ValidadorAntiTrapacaService : IValidadorAntiTrapacaService
         foreach (var regra in _regras)
         {
             var resultado = await regra.ValidarAsync(contexto, cancellationToken);
-            if (!resultado.Aprovada && !string.IsNullOrWhiteSpace(resultado.Motivo))
+            if (!resultado.Aprovada)
             {
-                motivos.Add(resultado.Motivo);
+                motivos.Add(string.IsNullOrWhiteSpace(resultado.Motivo)
+                    ? $"Regra '{regra.Nome}' reprovada."
+                    : resultado.Motivo);
             }
         }
 

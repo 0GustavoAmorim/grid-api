@@ -18,7 +18,8 @@ internal static class DistanciaGeograficaHelper
 
         var a = Math.Sin(deltaLat / 2.0) * Math.Sin(deltaLat / 2.0)
             + Math.Cos(lat1) * Math.Cos(lat2) * Math.Sin(deltaLon / 2.0) * Math.Sin(deltaLon / 2.0);
-        var c = 2.0 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1.0 - a));
+        var aLimitado = Math.Clamp(a, 0.0, 1.0);
+        var c = 2.0 * Math.Atan2(Math.Sqrt(aLimitado), Math.Sqrt(1.0 - aLimitado));
 
         return RaioTerraMetros * c;
     }
