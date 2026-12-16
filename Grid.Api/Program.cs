@@ -42,6 +42,8 @@ builder.Services.AddScoped<IRegraAntiTrapaca, RegraSaltoGps>();
 builder.Services.AddScoped<IRegraAntiTrapaca, RegraDensidadePontos>();
 builder.Services.AddScoped<IValidadorAntiTrapacaService, ValidadorAntiTrapacaService>();
 builder.Services.AddScoped<ITentativaService, TentativaService>();
+builder.Services.AddScoped<IRankingRotaRepository, RankingRotaRepository>();
+builder.Services.AddScoped<IRankingRotaService, RankingRotaService>();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
