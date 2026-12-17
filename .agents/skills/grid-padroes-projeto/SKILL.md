@@ -197,7 +197,7 @@ Todo o ecossistema GRID utiliza 3 repositórios oficiais no GitHub (`0GustavoAmo
 - **Revisão obrigatória pré-push:** toda implementação de `infra`, `dev`, `refactor` e `qa` (incluindo código de produção e testes) deve passar obrigatoriamente pela revisão e aprovação do **`reviewer`** antes de qualquer `git push` ou abertura de Pull Request.
 - Ao finalizar uma fatia/task com build limpo (**0 erros / 0 avisos**), **100% dos testes aprovados** e **aprovação explícita do `reviewer`**:
   1. Fazer `git push -u origin <branch-da-task>`.
-  2. Abrir o PR via MCP do GitHub (`create_pull_request`) apontando para `develop` (ou `develop → main` quando o usuário solicitar promoção pós-validação).
+  2. Abrir o PR via MCP do GitHub (`create_pull_request`) apontando para `develop` (ou `develop → main` quando o usuário solicitar promoção pós-validação, usando versionamento CalVer `YYYYMMDD.N` no título, ex.: `release: 20261217.1 — ...`).
   3. A descrição do PR **deve sempre conter**:
      - **O que foi alterado** (resumo objetivo dos arquivos/componentes).
      - **Por que foi alterado** (contexto da fatia/regra).
