@@ -127,5 +127,36 @@ public sealed class TentativasPostGisTests : IAsyncLifetime
         Assert.Equal(1, tentativaLida.Pontos[0].Sequencia);
         Assert.Equal(2, tentativaLida.Pontos[1].Sequencia);
         Assert.Equal(SridWgs84, tentativaLida.Pontos[0].Posicao.SRID);
+
+        var verificadorAderencia = new VerificadorAderenciaTrajetoRepository(contextoLeitura);
+        var pontosAderentes = new List<PontoVerificacaoCerca>
+        {
+            new PontoVerificacaoCerca(0, -46.69725, -23.70110),
+            new PontoVerificacaoCerca(1, -46.69860, -23.70245),
+            new PontoVerificacaoCerca(2, -46.69295, -23.70615)
+        };
+
+        var aderenciaOk = await verificadorAderencia.VerificarAderenciaAsync(
+            IdInterlagos,
+            pontosAderentes,
+            CancellationToken.None);
+
+        Assert.Equal(0, aderenciaOk.QuantidadePontosFora);
+        Assert.True(aderenciaOk.MaiorDesvioMetros <= 1.0);
+
+        var pontosComDesvio = new List<PontoVerificacaoCerca>
+        {
+            new PontoVerificacaoCerca(0, -46.69725, -23.70110),
+            new PontoVerificacaoCerca(1, -46.70500, -23.70500),
+            new PontoVerificacaoCerca(2, -46.69295, -23.70615)
+        };
+
+        var aderenciaReprovada = await verificadorAderencia.VerificarAderenciaAsync(
+            IdInterlagos,
+            pontosComDesvio,
+            CancellationToken.None);
+
+        Assert.Equal(1, aderenciaReprovada.QuantidadePontosFora);
+        Assert.True(aderenciaReprovada.MaiorDesvioMetros > 35.0);
     }
 }

@@ -4,6 +4,7 @@ using Grid.Application.Modulos.Corrida.DTOs.Requests;
 using Grid.Application.Modulos.Corrida.DTOs.Responses;
 using Grid.Application.Modulos.Corrida.Interfaces;
 using Grid.Application.Modulos.Corrida.Mappers;
+using Grid.Application.Modulos.Corrida.Modelos;
 using Grid.Domain.Modulos.Corrida.Entidades;
 using Grid.Domain.Modulos.Corrida.Enums;
 using Grid.Domain.Modulos.Corrida.Projecoes;
@@ -24,6 +25,7 @@ public sealed class TentativaService : ITentativaService
     private readonly ITentativaRepository _tentativaRepository;
     private readonly IVerificadorCercaRotaRepository _verificadorCercaRotaRepository;
     private readonly ICalculoMetricasTentativaService _calculoMetricasService;
+    private readonly IValidadorAntiTrapacaService _validadorAntiTrapacaService;
     private readonly IUsuarioAtual _usuarioAtual;
 
     public TentativaService(
@@ -31,12 +33,14 @@ public sealed class TentativaService : ITentativaService
         ITentativaRepository tentativaRepository,
         IVerificadorCercaRotaRepository verificadorCercaRotaRepository,
         ICalculoMetricasTentativaService calculoMetricasService,
+        IValidadorAntiTrapacaService validadorAntiTrapacaService,
         IUsuarioAtual usuarioAtual)
     {
         _rotaRepository = rotaRepository;
         _tentativaRepository = tentativaRepository;
         _verificadorCercaRotaRepository = verificadorCercaRotaRepository;
         _calculoMetricasService = calculoMetricasService;
+        _validadorAntiTrapacaService = validadorAntiTrapacaService;
         _usuarioAtual = usuarioAtual;
     }
 
@@ -104,6 +108,22 @@ public sealed class TentativaService : ITentativaService
         var pontosTrecho = pontosOrdenados[indiceLargada..(indiceChegada + 1)];
 
         var metricas = _calculoMetricasService.Calcular(pontosTrecho);
+        var resultadoAntiTrapaca = await _validadorAntiTrapacaService.ValidarAsync(
+            new ContextoAntiTrapaca(rotaId, pontosTrecho),
+            cancellationToken);
+
+        var status = resultadoAntiTrapaca.Aprovada
+            ? StatusTentativa.Verificada
+            : StatusTentativa.Rejeitada;
+        string? motivoRejeicao = null;
+        if (!resultadoAntiTrapaca.Aprovada)
+        {
+            var motivoCompleto = string.Join("; ", resultadoAntiTrapaca.Motivos);
+            motivoRejeicao = motivoCompleto.Length > 500
+                ? motivoCompleto[..500]
+                : motivoCompleto;
+        }
+
         var agora = DateTimeOffset.UtcNow;
         var tentativaId = Guid.CreateVersion7();
 
@@ -112,7 +132,8 @@ public sealed class TentativaService : ITentativaService
             Id = tentativaId,
             RotaId = rotaId,
             PilotoId = _usuarioAtual.PilotoId,
-            Status = StatusTentativa.Verificada,
+            Status = status,
+            MotivoRejeicao = motivoRejeicao,
             IniciadaEm = metricas.IniciadaEm,
             FinalizadaEm = metricas.FinalizadaEm,
             TempoTotal = metricas.TempoTotal,
