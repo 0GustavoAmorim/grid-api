@@ -16,6 +16,8 @@ internal sealed class UsuarioConfiguracao : IEntityTypeConfiguration<Usuario>
         builder.Property(u => u.EmailNormalizado).HasColumnName("email_normalizado").HasMaxLength(255).IsRequired();
         builder.Property(u => u.SenhaHash).HasColumnName("senha_hash").HasMaxLength(512).IsRequired();
         builder.Property(u => u.Ativo).HasColumnName("ativo").IsRequired();
+        builder.Property(u => u.TentativasFalhasLogin).HasColumnName("tentativas_falhas_login").IsRequired();
+        builder.Property(u => u.BloqueadoAte).HasColumnName("bloqueado_ate");
         builder.Property(u => u.CriadoEm).HasColumnName("criado_em").IsRequired();
         builder.Property(u => u.AtualizadoEm).HasColumnName("atualizado_em").IsRequired();
 

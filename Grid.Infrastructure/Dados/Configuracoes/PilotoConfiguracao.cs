@@ -14,6 +14,7 @@ internal sealed class PilotoConfiguracao : IEntityTypeConfiguration<Piloto>
         builder.Property(p => p.Id).HasColumnName("id");
         builder.Property(p => p.UsuarioId).HasColumnName("usuario_id").IsRequired();
         builder.Property(p => p.Apelido).HasColumnName("apelido").HasMaxLength(40).IsRequired();
+        builder.Property(p => p.ApelidoNormalizado).HasColumnName("apelido_normalizado").HasMaxLength(40).IsRequired();
         builder.Property(p => p.NomeCompleto).HasColumnName("nome_completo").HasMaxLength(120);
         builder.Property(p => p.UrlAvatar).HasColumnName("url_avatar").HasMaxLength(500);
         builder.Property(p => p.Regiao).HasColumnName("regiao").HasMaxLength(100);
@@ -26,7 +27,7 @@ internal sealed class PilotoConfiguracao : IEntityTypeConfiguration<Piloto>
         builder.Property(p => p.CriadoEm).HasColumnName("criado_em").IsRequired();
         builder.Property(p => p.AtualizadoEm).HasColumnName("atualizado_em").IsRequired();
 
-        builder.HasIndex(p => p.Apelido).IsUnique();
+        builder.HasIndex(p => p.ApelidoNormalizado).IsUnique();
         builder.HasIndex(p => p.UsuarioId).IsUnique();
 
         builder.HasOne(p => p.Usuario)
