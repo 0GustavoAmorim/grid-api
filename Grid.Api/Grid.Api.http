@@ -212,3 +212,19 @@ Accept: application/json
 ### Obter tentativa por Id inexistente (esperado: 404 ProblemDetails)
 GET {{baseUrl}}/api/v1/tentativas/00000000-0000-0000-0000-000000000000
 Accept: application/json
+
+### Obter ranking paginado da rota Interlagos
+GET {{baseUrl}}/api/v1/rotas/11111111-1111-4111-8111-111111111101/ranking?pagina=1&tamanhoPagina=20
+Accept: application/json
+
+### Obter ranking com página inválida (esperado: 422 ProblemDetails)
+GET {{baseUrl}}/api/v1/rotas/11111111-1111-4111-8111-111111111101/ranking?pagina=0
+Accept: application/json
+
+### Obter líder atual da rota Interlagos
+GET {{baseUrl}}/api/v1/rotas/11111111-1111-4111-8111-111111111101/lider
+Accept: application/json
+
+### Obter líder de rota inexistente (esperado: 404 ProblemDetails)
+GET {{baseUrl}}/api/v1/rotas/00000000-0000-0000-0000-000000000000/lider
+Accept: application/json
