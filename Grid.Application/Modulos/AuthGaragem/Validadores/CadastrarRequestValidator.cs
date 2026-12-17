@@ -14,8 +14,8 @@ public sealed class CadastrarRequestValidator : AbstractValidator<CadastrarReque
             .WithMessage("O e-mail é obrigatório.")
             .EmailAddress()
             .WithMessage("O e-mail informado não é válido.")
-            .MaximumLength(256)
-            .WithMessage("O e-mail deve ter no máximo 256 caracteres.");
+            .MaximumLength(255)
+            .WithMessage("O e-mail deve ter no máximo 255 caracteres.");
 
         RuleFor(x => x.Senha)
             .NotEmpty()

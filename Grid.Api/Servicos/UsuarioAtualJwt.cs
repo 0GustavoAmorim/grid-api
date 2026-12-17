@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Grid.Application.Comum.Interfaces;
 
 namespace Grid.Api.Servicos;
@@ -33,8 +32,7 @@ public sealed class UsuarioAtualJwt : IUsuarioAtual
         if (usuario?.Identity?.IsAuthenticated != true)
             return false;
 
-        var claim = usuario.FindFirst("piloto_id")?.Value
-            ?? usuario.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var claim = usuario.FindFirst("piloto_id")?.Value;
 
         return Guid.TryParse(claim, out pilotoId) && pilotoId != Guid.Empty;
     }
