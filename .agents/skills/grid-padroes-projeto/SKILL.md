@@ -194,7 +194,8 @@ Todo o ecossistema GRID utiliza 3 repositórios oficiais no GitHub (`0GustavoAmo
 - Usar prefixos padronizados em português sem acentos no assunto quando possível: `feat:`, `fix:`, `chore:`, `test:`, `refactor:`, `docs:`.
 
 ### Pull Requests Obrigatórios (via MCP do GitHub)
-- Ao finalizar uma fatia/task com build limpo (**0 erros / 0 avisos**) e **100% dos testes aprovados**:
+- **Revisão obrigatória pré-push:** toda implementação de `infra`, `dev`, `refactor` e `qa` (incluindo código de produção e testes) deve passar obrigatoriamente pela revisão e aprovação do **`reviewer`** antes de qualquer `git push` ou abertura de Pull Request.
+- Ao finalizar uma fatia/task com build limpo (**0 erros / 0 avisos**), **100% dos testes aprovados** e **aprovação explícita do `reviewer`**:
   1. Fazer `git push -u origin <branch-da-task>`.
   2. Abrir o PR via MCP do GitHub (`create_pull_request`) apontando para `develop` (ou `develop → main` quando o usuário solicitar promoção pós-validação).
   3. A descrição do PR **deve sempre conter**:
@@ -219,4 +220,5 @@ Todo o ecossistema GRID utiliza 3 repositórios oficiais no GitHub (`0GustavoAmo
 - [ ] Colunas geoespaciais usam `geography(..., 4326)` com índice `GIST`, e leituras EF Core usam `AsNoTracking()`?
 - [ ] `Grid.Api.http` foi atualizado com exemplos válidos e de erro para os novos endpoints?
 - [ ] `dotnet build Grid.slnx` passou com **0 erros e 0 avisos** e `dotnet test Grid.slnx` passou 100%?
+- [ ] Toda alteração de código e testes foi revisada e aprovada pelo **`reviewer`** antes de qualquer `git push` ou abertura de PR?
 - [ ] Alterações estão em branch dedicada (criada de `develop`), divididas em commits pequenos, sem push direto na `main`, com PR descritivo aberto via MCP do GitHub?

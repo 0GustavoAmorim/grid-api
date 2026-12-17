@@ -1,0 +1,46 @@
+using Grid.Application.Comum.DTOs.Responses;
+using Grid.Application.Modulos.Corrida.DTOs.Responses;
+using Grid.Application.Modulos.Corrida.Interfaces;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Grid.Api.Controllers;
+
+/// <summary>Endpoints de consulta de ranking e líder (recordista) de rotas cronometradas.</summary>
+[ApiController]
+[Route("api/v1/rotas/{rotaId:guid}")]
+public sealed class RankingRotaController : ControllerBase
+{
+    private readonly IRankingRotaService _rankingRotaService;
+
+    public RankingRotaController(IRankingRotaService rankingRotaService)
+    {
+        _rankingRotaService = rankingRotaService;
+    }
+
+    /// <summary>Obtém o ranking paginado com o melhor tempo verificado de cada piloto na rota.</summary>
+    [HttpGet("ranking")]
+    [ProducesResponseType<ListaPaginadaResponse<ItemRankingRotaResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<ListaPaginadaResponse<ItemRankingRotaResponse>>> ObterRankingAsync(
+        Guid rotaId,
+        [FromQuery] int pagina = 1,
+        [FromQuery] int tamanhoPagina = 20,
+        CancellationToken cancellationToken = default)
+    {
+        var ranking = await _rankingRotaService.ObterRankingAsync(rotaId, pagina, tamanhoPagina, cancellationToken);
+        return Ok(ranking);
+    }
+
+    /// <summary>Obtém o líder atual (melhor tempo verificado) da rota.</summary>
+    [HttpGet("lider")]
+    [ProducesResponseType<LiderRotaResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<LiderRotaResponse>> ObterLiderAsync(
+        Guid rotaId,
+        CancellationToken cancellationToken)
+    {
+        var lider = await _rankingRotaService.ObterLiderAsync(rotaId, cancellationToken);
+        return Ok(lider);
+    }
+}

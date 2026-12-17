@@ -1,0 +1,176 @@
+using Dapper;
+using Grid.Domain.Comum.Projecoes;
+using Grid.Domain.Modulos.Corrida.Enums;
+using Grid.Domain.Modulos.Corrida.Projecoes;
+using Grid.Domain.Modulos.Corrida.Repositorios;
+using Grid.Infrastructure.Dados;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+
+namespace Grid.Infrastructure.Modulos.Corrida.Repositorios;
+
+/// <summary>Implementação Dapper para consulta de ranking e liderança de rotas cronometradas.</summary>
+public sealed class RankingRotaRepository : IRankingRotaRepository
+{
+    private readonly AppDbContext _dbContext;
+
+    public RankingRotaRepository(AppDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public async Task<ResultadoPaginado<ItemRankingRotaLeitura>> ObterRankingAsync(
+        Guid rotaId,
+        int pagina,
+        int tamanhoPagina,
+        CancellationToken cancellationToken)
+    {
+        const string sqlContagem = """
+            SELECT COUNT(DISTINCT piloto_id)::int
+            FROM tentativas_rota
+            WHERE rota_id = @RotaId
+              AND status = @StatusVerificada;
+            """;
+
+        const string sqlRanking = """
+            WITH melhores_tentativas AS (
+                SELECT DISTINCT ON (t.piloto_id)
+                    t.id AS tentativa_id,
+                    t.piloto_id,
+                    t.tempo_total,
+                    t.velocidade_media_kmh,
+                    t.velocidade_maxima_kmh,
+                    t.zero_a_cem_segundos,
+                    t.criado_em AS registrada_em
+                FROM tentativas_rota t
+                WHERE t.rota_id = @RotaId
+                  AND t.status = @StatusVerificada
+                ORDER BY t.piloto_id, t.tempo_total ASC, t.criado_em ASC, t.id ASC
+            )
+            SELECT
+                ROW_NUMBER() OVER (ORDER BY m.tempo_total ASC, m.registrada_em ASC, m.tentativa_id ASC)::int AS Posicao,
+                m.tentativa_id AS TentativaId,
+                m.piloto_id AS PilotoId,
+                p.apelido AS ApelidoPiloto,
+                m.tempo_total AS TempoTotal,
+                m.velocidade_media_kmh AS VelocidadeMediaKmh,
+                m.velocidade_maxima_kmh AS VelocidadeMaximaKmh,
+                m.zero_a_cem_segundos AS ZeroACemSegundos,
+                m.registrada_em AS RegistradaEm
+            FROM melhores_tentativas m
+            LEFT JOIN pilotos p ON p.id = m.piloto_id
+            ORDER BY m.tempo_total ASC, m.registrada_em ASC, m.tentativa_id ASC
+            LIMIT @TamanhoPagina OFFSET @Offset;
+            """;
+
+        var conexao = _dbContext.Database.GetDbConnection();
+        var transacao = _dbContext.Database.CurrentTransaction?.GetDbTransaction();
+        var statusVerificada = nameof(StatusTentativa.Verificada);
+
+        var comandoContagem = new CommandDefinition(
+            sqlContagem,
+            new { RotaId = rotaId, StatusVerificada = statusVerificada },
+            transaction: transacao,
+            cancellationToken: cancellationToken);
+
+        var totalItens = await conexao.QuerySingleAsync<int>(comandoContagem);
+        if (totalItens == 0)
+        {
+            return new ResultadoPaginado<ItemRankingRotaLeitura>(
+                Array.Empty<ItemRankingRotaLeitura>(),
+                pagina,
+                tamanhoPagina,
+                0);
+        }
+
+        var offset = (pagina - 1) * tamanhoPagina;
+        var comandoRanking = new CommandDefinition(
+            sqlRanking,
+            new
+            {
+                RotaId = rotaId,
+                StatusVerificada = statusVerificada,
+                TamanhoPagina = tamanhoPagina,
+                Offset = offset
+            },
+            transaction: transacao,
+            cancellationToken: cancellationToken);
+
+        var linhas = await conexao.QueryAsync<ItemRankingRotaLinha>(comandoRanking);
+        var itens = linhas.Select(ParaProjecao).ToArray();
+
+        return new ResultadoPaginado<ItemRankingRotaLeitura>(itens, pagina, tamanhoPagina, totalItens);
+    }
+
+    public async Task<ItemRankingRotaLeitura?> ObterLiderAsync(Guid rotaId, CancellationToken cancellationToken)
+    {
+        const string sqlLider = """
+            WITH melhores_tentativas AS (
+                SELECT DISTINCT ON (t.piloto_id)
+                    t.id AS tentativa_id,
+                    t.piloto_id,
+                    t.tempo_total,
+                    t.velocidade_media_kmh,
+                    t.velocidade_maxima_kmh,
+                    t.zero_a_cem_segundos,
+                    t.criado_em AS registrada_em
+                FROM tentativas_rota t
+                WHERE t.rota_id = @RotaId
+                  AND t.status = @StatusVerificada
+                ORDER BY t.piloto_id, t.tempo_total ASC, t.criado_em ASC, t.id ASC
+            )
+            SELECT
+                1::int AS Posicao,
+                m.tentativa_id AS TentativaId,
+                m.piloto_id AS PilotoId,
+                p.apelido AS ApelidoPiloto,
+                m.tempo_total AS TempoTotal,
+                m.velocidade_media_kmh AS VelocidadeMediaKmh,
+                m.velocidade_maxima_kmh AS VelocidadeMaximaKmh,
+                m.zero_a_cem_segundos AS ZeroACemSegundos,
+                m.registrada_em AS RegistradaEm
+            FROM melhores_tentativas m
+            LEFT JOIN pilotos p ON p.id = m.piloto_id
+            ORDER BY m.tempo_total ASC, m.registrada_em ASC, m.tentativa_id ASC
+            LIMIT 1;
+            """;
+
+        var conexao = _dbContext.Database.GetDbConnection();
+        var transacao = _dbContext.Database.CurrentTransaction?.GetDbTransaction();
+        var comando = new CommandDefinition(
+            sqlLider,
+            new { RotaId = rotaId, StatusVerificada = nameof(StatusTentativa.Verificada) },
+            transaction: transacao,
+            cancellationToken: cancellationToken);
+
+        var linha = await conexao.QuerySingleOrDefaultAsync<ItemRankingRotaLinha>(comando);
+        return linha is null ? null : ParaProjecao(linha);
+    }
+
+    private static ItemRankingRotaLeitura ParaProjecao(ItemRankingRotaLinha linha)
+    {
+        return new ItemRankingRotaLeitura(
+            linha.Posicao,
+            linha.TentativaId,
+            linha.PilotoId,
+            linha.ApelidoPiloto,
+            linha.TempoTotal,
+            linha.VelocidadeMediaKmh,
+            linha.VelocidadeMaximaKmh,
+            linha.ZeroACemSegundos,
+            new DateTimeOffset(DateTime.SpecifyKind(linha.RegistradaEm, DateTimeKind.Utc)));
+    }
+
+    private sealed class ItemRankingRotaLinha
+    {
+        public int Posicao { get; init; }
+        public Guid TentativaId { get; init; }
+        public Guid PilotoId { get; init; }
+        public string? ApelidoPiloto { get; init; }
+        public TimeSpan TempoTotal { get; init; }
+        public double VelocidadeMediaKmh { get; init; }
+        public double VelocidadeMaximaKmh { get; init; }
+        public double? ZeroACemSegundos { get; init; }
+        public DateTime RegistradaEm { get; init; }
+    }
+}
