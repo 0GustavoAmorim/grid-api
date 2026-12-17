@@ -19,7 +19,6 @@ public sealed class UsuarioRepository : IUsuarioRepository
     {
         return await _dbContext.Usuarios
             .AsNoTracking()
-            .Include(u => u.Piloto)
             .FirstOrDefaultAsync(u => u.EmailNormalizado == emailNormalizado, cancellationToken);
     }
 
@@ -27,7 +26,6 @@ public sealed class UsuarioRepository : IUsuarioRepository
     {
         return await _dbContext.Usuarios
             .AsNoTracking()
-            .Include(u => u.Piloto)
             .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
     }
 
