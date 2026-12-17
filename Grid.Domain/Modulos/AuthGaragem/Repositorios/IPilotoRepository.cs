@@ -16,4 +16,7 @@ public interface IPilotoRepository
 
     /// <summary>Persiste um novo perfil de piloto.</summary>
     Task AdicionarAsync(Piloto piloto, CancellationToken cancellationToken);
+
+    /// <summary>Atualiza os dados de um perfil de piloto existente.</summary>
+    Task AtualizarAsync(Piloto piloto, CancellationToken cancellationToken);
 }

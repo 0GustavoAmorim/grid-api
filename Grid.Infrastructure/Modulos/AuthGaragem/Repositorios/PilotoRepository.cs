@@ -41,4 +41,10 @@ public sealed class PilotoRepository : IPilotoRepository
         _dbContext.Pilotos.Add(piloto);
         await _dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task AtualizarAsync(Piloto piloto, CancellationToken cancellationToken)
+    {
+        _dbContext.Pilotos.Update(piloto);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
 }
