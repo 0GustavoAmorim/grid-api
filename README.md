@@ -29,10 +29,11 @@ Back-end oficial do **GRID** — plataforma brasileira competitiva de corridas a
    docker compose up -d
    ```
 
-3. **Configure a connection string no User Secrets da API** (usando o mesmo usuário e senha definidos no `.env`):
+3. **Configure a connection string e a chave JWT no User Secrets da API** (usando o mesmo usuário e senha definidos no `.env` e uma chave JWT aleatória com pelo menos 32 caracteres):
 
    ```powershell
    dotnet user-secrets --project Grid.Api set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=grid_racing;Username=SEU_USUARIO;Password=SUA_SENHA"
+   dotnet user-secrets --project Grid.Api set "Jwt:ChaveAssinatura" "SUA_CHAVE_SECRETA_JWT_COM_PELO_MENOS_32_CARACTERES"
    ```
 
 ---
