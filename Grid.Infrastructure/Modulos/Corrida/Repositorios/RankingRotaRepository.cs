@@ -1,5 +1,6 @@
 using Dapper;
 using Grid.Domain.Comum.Projecoes;
+using Grid.Domain.Modulos.AuthGaragem.Enums;
 using Grid.Domain.Modulos.Corrida.Enums;
 using Grid.Domain.Modulos.Corrida.Projecoes;
 using Grid.Domain.Modulos.Corrida.Repositorios;
@@ -23,13 +24,15 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
         Guid rotaId,
         int pagina,
         int tamanhoPagina,
+        ClasseCarro? classe,
         CancellationToken cancellationToken)
     {
         const string sqlContagem = """
             SELECT COUNT(DISTINCT piloto_id)::int
             FROM tentativas_rota
             WHERE rota_id = @RotaId
-              AND status = @StatusVerificada;
+              AND status = @StatusVerificada
+              AND (@ClasseCarro IS NULL OR classe_carro = @ClasseCarro);
             """;
 
         const string sqlRanking = """
@@ -37,6 +40,8 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
                 SELECT DISTINCT ON (t.piloto_id)
                     t.id AS tentativa_id,
                     t.piloto_id,
+                    t.carro_id,
+                    t.classe_carro,
                     t.tempo_total,
                     t.velocidade_media_kmh,
                     t.velocidade_maxima_kmh,
@@ -45,6 +50,7 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
                 FROM tentativas_rota t
                 WHERE t.rota_id = @RotaId
                   AND t.status = @StatusVerificada
+                  AND (@ClasseCarro IS NULL OR t.classe_carro = @ClasseCarro)
                 ORDER BY t.piloto_id, t.tempo_total ASC, t.criado_em ASC, t.id ASC
             )
             SELECT
@@ -56,9 +62,15 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
                 m.velocidade_media_kmh AS VelocidadeMediaKmh,
                 m.velocidade_maxima_kmh AS VelocidadeMaximaKmh,
                 m.zero_a_cem_segundos AS ZeroACemSegundos,
-                m.registrada_em AS RegistradaEm
+                m.registrada_em AS RegistradaEm,
+                m.classe_carro AS ClasseCarro,
+                CASE
+                    WHEN c.id IS NOT NULL THEN TRIM(c.marca || ' ' || c.modelo)
+                    ELSE NULL
+                END AS ModeloCarro
             FROM melhores_tentativas m
             LEFT JOIN pilotos p ON p.id = m.piloto_id
+            LEFT JOIN carros c ON c.id = m.carro_id
             ORDER BY m.tempo_total ASC, m.registrada_em ASC, m.tentativa_id ASC
             LIMIT @TamanhoPagina OFFSET @Offset;
             """;
@@ -66,10 +78,11 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
         var conexao = _dbContext.Database.GetDbConnection();
         var transacao = _dbContext.Database.CurrentTransaction?.GetDbTransaction();
         var statusVerificada = nameof(StatusTentativa.Verificada);
+        var classeFiltro = classe?.ToString();
 
         var comandoContagem = new CommandDefinition(
             sqlContagem,
-            new { RotaId = rotaId, StatusVerificada = statusVerificada },
+            new { RotaId = rotaId, StatusVerificada = statusVerificada, ClasseCarro = classeFiltro },
             transaction: transacao,
             cancellationToken: cancellationToken);
 
@@ -90,6 +103,7 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
             {
                 RotaId = rotaId,
                 StatusVerificada = statusVerificada,
+                ClasseCarro = classeFiltro,
                 TamanhoPagina = tamanhoPagina,
                 Offset = offset
             },
@@ -102,13 +116,18 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
         return new ResultadoPaginado<ItemRankingRotaLeitura>(itens, pagina, tamanhoPagina, totalItens);
     }
 
-    public async Task<ItemRankingRotaLeitura?> ObterLiderAsync(Guid rotaId, CancellationToken cancellationToken)
+    public async Task<ItemRankingRotaLeitura?> ObterLiderAsync(
+        Guid rotaId,
+        ClasseCarro? classe,
+        CancellationToken cancellationToken)
     {
         const string sqlLider = """
             WITH melhores_tentativas AS (
                 SELECT DISTINCT ON (t.piloto_id)
                     t.id AS tentativa_id,
                     t.piloto_id,
+                    t.carro_id,
+                    t.classe_carro,
                     t.tempo_total,
                     t.velocidade_media_kmh,
                     t.velocidade_maxima_kmh,
@@ -117,6 +136,7 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
                 FROM tentativas_rota t
                 WHERE t.rota_id = @RotaId
                   AND t.status = @StatusVerificada
+                  AND (@ClasseCarro IS NULL OR t.classe_carro = @ClasseCarro)
                 ORDER BY t.piloto_id, t.tempo_total ASC, t.criado_em ASC, t.id ASC
             )
             SELECT
@@ -128,9 +148,15 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
                 m.velocidade_media_kmh AS VelocidadeMediaKmh,
                 m.velocidade_maxima_kmh AS VelocidadeMaximaKmh,
                 m.zero_a_cem_segundos AS ZeroACemSegundos,
-                m.registrada_em AS RegistradaEm
+                m.registrada_em AS RegistradaEm,
+                m.classe_carro AS ClasseCarro,
+                CASE
+                    WHEN c.id IS NOT NULL THEN TRIM(c.marca || ' ' || c.modelo)
+                    ELSE NULL
+                END AS ModeloCarro
             FROM melhores_tentativas m
             LEFT JOIN pilotos p ON p.id = m.piloto_id
+            LEFT JOIN carros c ON c.id = m.carro_id
             ORDER BY m.tempo_total ASC, m.registrada_em ASC, m.tentativa_id ASC
             LIMIT 1;
             """;
@@ -139,7 +165,12 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
         var transacao = _dbContext.Database.CurrentTransaction?.GetDbTransaction();
         var comando = new CommandDefinition(
             sqlLider,
-            new { RotaId = rotaId, StatusVerificada = nameof(StatusTentativa.Verificada) },
+            new
+            {
+                RotaId = rotaId,
+                StatusVerificada = nameof(StatusTentativa.Verificada),
+                ClasseCarro = classe?.ToString()
+            },
             transaction: transacao,
             cancellationToken: cancellationToken);
 
@@ -149,6 +180,10 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
 
     private static ItemRankingRotaLeitura ParaProjecao(ItemRankingRotaLinha linha)
     {
+        ClasseCarro? classeCarro = Enum.TryParse<ClasseCarro>(linha.ClasseCarro, ignoreCase: false, out var classeConvertida)
+            ? classeConvertida
+            : null;
+
         return new ItemRankingRotaLeitura(
             linha.Posicao,
             linha.TentativaId,
@@ -158,7 +193,9 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
             linha.VelocidadeMediaKmh,
             linha.VelocidadeMaximaKmh,
             linha.ZeroACemSegundos,
-            new DateTimeOffset(DateTime.SpecifyKind(linha.RegistradaEm, DateTimeKind.Utc)));
+            new DateTimeOffset(DateTime.SpecifyKind(linha.RegistradaEm, DateTimeKind.Utc)),
+            classeCarro,
+            linha.ModeloCarro);
     }
 
     private sealed class ItemRankingRotaLinha
@@ -172,5 +209,7 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
         public double VelocidadeMaximaKmh { get; init; }
         public double? ZeroACemSegundos { get; init; }
         public DateTime RegistradaEm { get; init; }
+        public string? ClasseCarro { get; init; }
+        public string? ModeloCarro { get; init; }
     }
 }

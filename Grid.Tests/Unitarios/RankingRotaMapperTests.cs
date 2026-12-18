@@ -1,4 +1,5 @@
 using Grid.Application.Modulos.Corrida.Mappers;
+using Grid.Domain.Modulos.AuthGaragem.Enums;
 using Grid.Domain.Modulos.Corrida.Projecoes;
 using Xunit;
 
@@ -19,12 +20,16 @@ public sealed class RankingRotaMapperTests
             VelocidadeMediaKmh: 112.5,
             VelocidadeMaximaKmh: 178.9,
             ZeroACemSegundos: 4.85,
-            RegistradaEm: registradaEm);
+            RegistradaEm: registradaEm,
+            ClasseCarro: ClasseCarro.A,
+            ModeloCarro: "Porsche 911 GT3");
 
         var response = item.ParaResponse();
 
         Assert.Equal(1, response.Posicao);
         Assert.True(response.EhLider);
+        Assert.Equal(ClasseCarro.A, response.ClasseCarro);
+        Assert.Equal("Porsche 911 GT3", response.ModeloCarro);
         Assert.Equal(item.TentativaId, response.TentativaId);
         Assert.Equal(item.PilotoId, response.PilotoId);
         Assert.Equal("SennaDev", response.ApelidoPiloto);
@@ -48,7 +53,9 @@ public sealed class RankingRotaMapperTests
             VelocidadeMediaKmh: 85.0,
             VelocidadeMaximaKmh: 140.0,
             ZeroACemSegundos: null,
-            RegistradaEm: DateTimeOffset.UtcNow);
+            RegistradaEm: DateTimeOffset.UtcNow,
+            ClasseCarro: null,
+            ModeloCarro: null);
 
         var response = item.ParaResponse();
 

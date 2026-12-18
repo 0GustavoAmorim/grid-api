@@ -7,6 +7,7 @@ public class Piloto : EntidadeBase
 {
     public Guid UsuarioId { get; set; }
     public string Apelido { get; set; } = string.Empty;
+    public string ApelidoNormalizado { get; set; } = string.Empty;
     public string? NomeCompleto { get; set; }
     public string? UrlAvatar { get; set; }
     public string? Regiao { get; set; }

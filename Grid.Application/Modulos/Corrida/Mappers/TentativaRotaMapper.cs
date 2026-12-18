@@ -27,7 +27,9 @@ public static class TentativaRotaMapper
             ZeroACemSegundos: tentativa.ZeroACemSegundos,
             DistanciaPercorridaMetros: tentativa.DistanciaPercorridaMetros,
             QuantidadePontos: tentativa.Pontos.Count,
-            CriadoEm: tentativa.CriadoEm);
+            CriadoEm: tentativa.CriadoEm,
+            CarroId: tentativa.CarroId,
+            ClasseCarro: tentativa.ClasseCarro);
     }
 
     /// <summary>Converte uma entidade <see cref="TentativaRota"/> para <see cref="TentativaDetalheResponse"/>.</summary>
@@ -52,7 +54,9 @@ public static class TentativaRotaMapper
                 .OrderBy(p => p.Sequencia)
                 .Select(p => p.ParaResponse())
                 .ToArray(),
-            CriadoEm: tentativa.CriadoEm);
+            CriadoEm: tentativa.CriadoEm,
+            CarroId: tentativa.CarroId,
+            ClasseCarro: tentativa.ClasseCarro);
     }
 
     /// <summary>Converte um <see cref="PontoTelemetria"/> para <see cref="PontoTelemetriaResponse"/>.</summary>

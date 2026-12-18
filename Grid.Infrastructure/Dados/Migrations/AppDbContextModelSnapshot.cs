@@ -24,6 +24,100 @@ namespace Grid.Infrastructure.Dados.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Grid.Domain.Modulos.AuthGaragem.Entidades.Carro", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Ano")
+                        .HasColumnType("integer")
+                        .HasColumnName("ano");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativo");
+
+                    b.Property<DateTimeOffset>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<string>("Classe")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("classe");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<string>("Marca")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("marca");
+
+                    b.Property<string>("Modelo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modelo");
+
+                    b.Property<decimal>("PesoKg")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasColumnName("peso_kg");
+
+                    b.Property<Guid>("PilotoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("piloto_id");
+
+                    b.Property<int>("PotenciaCv")
+                        .HasColumnType("integer")
+                        .HasColumnName("potencia_cv");
+
+                    b.Property<string>("Preparacao")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("preparacao");
+
+                    b.Property<bool>("Principal")
+                        .HasColumnType("boolean")
+                        .HasColumnName("principal");
+
+                    b.Property<decimal>("RelacaoPesoPotenciaKgPorCv")
+                        .HasPrecision(8, 3)
+                        .HasColumnType("numeric(8,3)")
+                        .HasColumnName("relacao_peso_potencia_kg_por_cv");
+
+                    b.Property<decimal>("RelacaoPotenciaPesoCvPorTon")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasColumnName("relacao_potencia_peso_cv_por_ton");
+
+                    b.Property<string>("Tracao")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("tracao");
+
+                    b.Property<string>("UrlFoto")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("url_foto");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Classe");
+
+                    b.HasIndex("PilotoId", "Ativo", "Principal");
+
+                    b.ToTable("carros", (string)null);
+                });
+
             modelBuilder.Entity("Grid.Domain.Modulos.AuthGaragem.Entidades.Piloto", b =>
                 {
                     b.Property<Guid>("Id")
@@ -40,6 +134,12 @@ namespace Grid.Infrastructure.Dados.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
                         .HasColumnName("apelido");
+
+                    b.Property<string>("ApelidoNormalizado")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("apelido_normalizado");
 
                     b.Property<DateTimeOffset>("AtualizadoEm")
                         .HasColumnType("timestamp with time zone")
@@ -83,13 +183,72 @@ namespace Grid.Infrastructure.Dados.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Apelido")
+                    b.HasIndex("ApelidoNormalizado")
                         .IsUnique();
 
                     b.HasIndex("UsuarioId")
                         .IsUnique();
 
                     b.ToTable("pilotos", (string)null);
+                });
+
+            modelBuilder.Entity("Grid.Domain.Modulos.AuthGaragem.Entidades.TokenAtualizacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<string>("DispositivoInfo")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("dispositivo_info");
+
+                    b.Property<DateTimeOffset>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_em");
+
+                    b.Property<Guid>("FamiliaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("familia_id");
+
+                    b.Property<DateTimeOffset?>("RevogadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revogado_em");
+
+                    b.Property<string>("SubstituidoPorTokenHash")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("substituido_por_token_hash");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamiliaId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId", "ExpiraEm");
+
+                    b.ToTable("tokens_atualizacao", (string)null);
                 });
 
             modelBuilder.Entity("Grid.Domain.Modulos.AuthGaragem.Entidades.Usuario", b =>
@@ -106,6 +265,10 @@ namespace Grid.Infrastructure.Dados.Migrations
                     b.Property<DateTimeOffset>("AtualizadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("atualizado_em");
+
+                    b.Property<DateTimeOffset?>("BloqueadoAte")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("bloqueado_ate");
 
                     b.Property<DateTimeOffset>("CriadoEm")
                         .HasColumnType("timestamp with time zone")
@@ -128,6 +291,10 @@ namespace Grid.Infrastructure.Dados.Migrations
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)")
                         .HasColumnName("senha_hash");
+
+                    b.Property<int>("TentativasFalhasLogin")
+                        .HasColumnType("integer")
+                        .HasColumnName("tentativas_falhas_login");
 
                     b.HasKey("Id");
 
@@ -208,6 +375,15 @@ namespace Grid.Infrastructure.Dados.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("atualizado_em");
 
+                    b.Property<Guid?>("CarroId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("carro_id");
+
+                    b.Property<string>("ClasseCarro")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("classe_carro");
+
                     b.Property<DateTimeOffset>("CriadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("criado_em");
@@ -261,9 +437,13 @@ namespace Grid.Infrastructure.Dados.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CarroId");
+
                     b.HasIndex("PilotoId", "CriadoEm");
 
                     b.HasIndex("RotaId", "Status", "TempoTotal");
+
+                    b.HasIndex("RotaId", "Status", "ClasseCarro", "TempoTotal");
 
                     b.ToTable("tentativas_rota", (string)null);
                 });
@@ -378,6 +558,15 @@ namespace Grid.Infrastructure.Dados.Migrations
                     b.ToTable("rotas", (string)null);
                 });
 
+            modelBuilder.Entity("Grid.Domain.Modulos.AuthGaragem.Entidades.Carro", b =>
+                {
+                    b.HasOne("Grid.Domain.Modulos.AuthGaragem.Entidades.Piloto", null)
+                        .WithMany()
+                        .HasForeignKey("PilotoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Grid.Domain.Modulos.AuthGaragem.Entidades.Piloto", b =>
                 {
                     b.HasOne("Grid.Domain.Modulos.AuthGaragem.Entidades.Usuario", "Usuario")
@@ -387,6 +576,15 @@ namespace Grid.Infrastructure.Dados.Migrations
                         .IsRequired();
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("Grid.Domain.Modulos.AuthGaragem.Entidades.TokenAtualizacao", b =>
+                {
+                    b.HasOne("Grid.Domain.Modulos.AuthGaragem.Entidades.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Grid.Domain.Modulos.Corrida.Entidades.PontoTelemetria", b =>
@@ -400,6 +598,11 @@ namespace Grid.Infrastructure.Dados.Migrations
 
             modelBuilder.Entity("Grid.Domain.Modulos.Corrida.Entidades.TentativaRota", b =>
                 {
+                    b.HasOne("Grid.Domain.Modulos.AuthGaragem.Entidades.Carro", null)
+                        .WithMany()
+                        .HasForeignKey("CarroId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Grid.Domain.Modulos.Localizacao.Entidades.Rota", null)
                         .WithMany()
                         .HasForeignKey("RotaId")

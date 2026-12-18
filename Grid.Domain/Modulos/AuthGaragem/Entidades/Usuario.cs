@@ -9,6 +9,8 @@ public class Usuario : EntidadeBase
     public string EmailNormalizado { get; set; } = string.Empty;
     public string SenhaHash { get; set; } = string.Empty;
     public bool Ativo { get; set; } = true;
+    public int TentativasFalhasLogin { get; set; }
+    public DateTimeOffset? BloqueadoAte { get; set; }
 
     public Piloto? Piloto { get; set; }
 }

@@ -1,10 +1,13 @@
 using Grid.Application.Comum.Excecoes;
 using Grid.Application.Comum.Interfaces;
+using Grid.Application.Modulos.AuthGaragem.Constantes;
 using Grid.Application.Modulos.Corrida.DTOs.Requests;
 using Grid.Application.Modulos.Corrida.DTOs.Responses;
 using Grid.Application.Modulos.Corrida.Interfaces;
 using Grid.Application.Modulos.Corrida.Mappers;
 using Grid.Application.Modulos.Corrida.Modelos;
+using Grid.Domain.Modulos.AuthGaragem.Entidades;
+using Grid.Domain.Modulos.AuthGaragem.Repositorios;
 using Grid.Domain.Modulos.Corrida.Entidades;
 using Grid.Domain.Modulos.Corrida.Enums;
 using Grid.Domain.Modulos.Corrida.Projecoes;
@@ -26,6 +29,8 @@ public sealed class TentativaService : ITentativaService
     private readonly IVerificadorCercaRotaRepository _verificadorCercaRotaRepository;
     private readonly ICalculoMetricasTentativaService _calculoMetricasService;
     private readonly IValidadorAntiTrapacaService _validadorAntiTrapacaService;
+    private readonly IPilotoRepository _pilotoRepository;
+    private readonly ICarroRepository _carroRepository;
     private readonly IUsuarioAtual _usuarioAtual;
 
     public TentativaService(
@@ -34,6 +39,8 @@ public sealed class TentativaService : ITentativaService
         IVerificadorCercaRotaRepository verificadorCercaRotaRepository,
         ICalculoMetricasTentativaService calculoMetricasService,
         IValidadorAntiTrapacaService validadorAntiTrapacaService,
+        IPilotoRepository pilotoRepository,
+        ICarroRepository carroRepository,
         IUsuarioAtual usuarioAtual)
     {
         _rotaRepository = rotaRepository;
@@ -41,6 +48,8 @@ public sealed class TentativaService : ITentativaService
         _verificadorCercaRotaRepository = verificadorCercaRotaRepository;
         _calculoMetricasService = calculoMetricasService;
         _validadorAntiTrapacaService = validadorAntiTrapacaService;
+        _pilotoRepository = pilotoRepository;
+        _carroRepository = carroRepository;
         _usuarioAtual = usuarioAtual;
     }
 
@@ -57,6 +66,16 @@ public sealed class TentativaService : ITentativaService
             throw new UnauthorizedAccessException("Autenticação obrigatória para registrar uma tentativa.");
         }
 
+        var piloto = await _pilotoRepository.ObterPorIdAsync(_usuarioAtual.PilotoId, cancellationToken)
+            ?? throw new UnauthorizedAccessException("Perfil de piloto não encontrado para o usuário autenticado.");
+
+        if (!piloto.AceitouTermoSeguranca || piloto.VersaoTermoSeguranca != TermoSegurancaConstantes.VersaoAtual)
+        {
+            throw new RegraNegocioException(
+                "CORRIDA.TERMO_SEGURANCA_PENDENTE",
+                $"É obrigatório aceitar a versão vigente ({TermoSegurancaConstantes.VersaoAtual}) do Termo de Segurança antes de registrar tentativas.");
+        }
+
         if (request.Pontos is null || request.Pontos.Count < 2)
         {
             throw new RegraNegocioException(
@@ -69,6 +88,20 @@ public sealed class TentativaService : ITentativaService
         if (rota is null || !rota.Publica)
         {
             throw new RecursoNaoEncontradoException($"Rota '{rotaId}' não encontrada.");
+        }
+
+        Carro? carroSelecionado;
+        if (request.CarroId.HasValue)
+        {
+            carroSelecionado = await _carroRepository.ObterPorIdAsync(request.CarroId.Value, cancellationToken);
+            if (carroSelecionado is null || !carroSelecionado.Ativo || carroSelecionado.PilotoId != _usuarioAtual.PilotoId)
+            {
+                throw new RecursoNaoEncontradoException($"Carro '{request.CarroId.Value}' não encontrado na garagem do piloto.");
+            }
+        }
+        else
+        {
+            carroSelecionado = await _carroRepository.ObterPrincipalPorPilotoAsync(_usuarioAtual.PilotoId, cancellationToken);
         }
 
         var pontosOrdenados = request.Pontos
@@ -132,6 +165,8 @@ public sealed class TentativaService : ITentativaService
             Id = tentativaId,
             RotaId = rotaId,
             PilotoId = _usuarioAtual.PilotoId,
+            CarroId = carroSelecionado?.Id,
+            ClasseCarro = carroSelecionado?.Classe,
             Status = status,
             MotivoRejeicao = motivoRejeicao,
             IniciadaEm = metricas.IniciadaEm,
