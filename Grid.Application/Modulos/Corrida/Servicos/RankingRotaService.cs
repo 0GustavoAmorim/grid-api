@@ -53,6 +53,7 @@ public sealed class RankingRotaService : IRankingRotaService
             rotaId,
             pagina,
             tamanhoPagina,
+            classe: null,
             cancellationToken);
 
         var itens = resultado.Itens
@@ -82,7 +83,7 @@ public sealed class RankingRotaService : IRankingRotaService
             throw new RecursoNaoEncontradoException($"Rota '{rotaId}' não encontrada.");
         }
 
-        var lider = await _rankingRotaRepository.ObterLiderAsync(rotaId, cancellationToken);
+        var lider = await _rankingRotaRepository.ObterLiderAsync(rotaId, classe: null, cancellationToken);
 
         return new LiderRotaResponse(
             RotaId: rota.Id,

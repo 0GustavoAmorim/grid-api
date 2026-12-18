@@ -1,3 +1,4 @@
+using Grid.Domain.Modulos.AuthGaragem.Entidades;
 using Grid.Domain.Modulos.Corrida.Entidades;
 using Grid.Domain.Modulos.Localizacao.Entidades;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,12 @@ internal sealed class TentativaRotaConfiguracao : IEntityTypeConfiguration<Tenta
         builder.Property(t => t.Id).HasColumnName("id");
         builder.Property(t => t.RotaId).HasColumnName("rota_id").IsRequired();
         builder.Property(t => t.PilotoId).HasColumnName("piloto_id").IsRequired();
+        builder.Property(t => t.CarroId).HasColumnName("carro_id");
+
+        builder.Property(t => t.ClasseCarro)
+            .HasColumnName("classe_carro")
+            .HasConversion<string>()
+            .HasMaxLength(5);
 
         builder.Property(t => t.Status)
             .HasColumnName("status")
@@ -44,12 +51,18 @@ internal sealed class TentativaRotaConfiguracao : IEntityTypeConfiguration<Tenta
             .HasForeignKey(t => t.RotaId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasOne<Carro>()
+            .WithMany()
+            .HasForeignKey(t => t.CarroId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         builder.HasMany(t => t.Pontos)
             .WithOne()
             .HasForeignKey(p => p.TentativaRotaId)
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(t => new { t.RotaId, t.Status, t.TempoTotal });
+        builder.HasIndex(t => new { t.RotaId, t.Status, t.ClasseCarro, t.TempoTotal });
         builder.HasIndex(t => new { t.PilotoId, t.CriadoEm });
     }
 }
