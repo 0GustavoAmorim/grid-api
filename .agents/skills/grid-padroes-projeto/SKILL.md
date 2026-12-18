@@ -179,10 +179,12 @@ Todo o ecossistema GRID utiliza 3 repositórios oficiais no GitHub (`0GustavoAmo
 
 ### Estratégia de Branches
 - **`main` (protegida — estável/produção):**
-  - **PROIBIDO** fazer push direto ou merge automático na `main`.
-  - Só recebe código via **Pull Request (`develop → main`)** após validação manual do usuário na branch `develop` e aprovação explícita no GitHub.
+  - **PROIBIDO** fazer push direto, merge automático na `main` ou abrir PR direto de `develop → main`.
+  - Só recebe código via **Pull Request de branch dedicada (`release/YYYYMMDD.N → main`)** após validação na `release/YYYYMMDD.N` e aprovação explícita no GitHub.
 - **`develop` (branch de desenvolvimento e validação):**
-  - Recebe as fatias/features via Pull Request (`feat/*`, `fix/*`, `chore/*`, `refactor/*` → `develop`) para testes integrados antes da promoção à `main`.
+  - Recebe as fatias/features via Pull Request (`feat/*`, `fix/*`, `chore/*`, `refactor/*` → `develop`) para testes integrados antes da criação da branch de release.
+- **Branches de release (GitFlow, versionamento CalVer `YYYYMMDD.N`):**
+  - `release/<YYYYMMDD>.<N>` (ex.: `release/20261217.1`) — criada a partir de `develop` para testes/validação final e abertura do PR `release/YYYYMMDD.N → main`. Após o merge na `main`, sincronizar eventuais ajustes feitos na branch de release de volta para `develop`.
 - **Branches de feature/task (sempre curtas, criadas a partir de `develop`):**
   - `feat/<nome-curto>` — nova funcionalidade ou fatia vertical (ex.: `feat/fatia-1-rotas-seed`).
   - `fix/<nome-curto>` — correção de bug.
@@ -197,7 +199,7 @@ Todo o ecossistema GRID utiliza 3 repositórios oficiais no GitHub (`0GustavoAmo
 - **Revisão obrigatória pré-push:** toda implementação de `infra`, `dev`, `refactor` e `qa` (incluindo código de produção e testes) deve passar obrigatoriamente pela revisão e aprovação do **`reviewer`** antes de qualquer `git push` ou abertura de Pull Request.
 - Ao finalizar uma fatia/task com build limpo (**0 erros / 0 avisos**), **100% dos testes aprovados** e **aprovação explícita do `reviewer`**:
   1. Fazer `git push -u origin <branch-da-task>`.
-  2. Abrir o PR via MCP do GitHub (`create_pull_request`) apontando para `develop` (ou `develop → main` quando o usuário solicitar promoção pós-validação, usando versionamento CalVer `YYYYMMDD.N` no título, ex.: `release: 20261217.1 — ...`).
+  2. Abrir o PR via MCP do GitHub (`create_pull_request`) apontando para `develop` (ou `release/YYYYMMDD.N → main` em releases com versionamento CalVer `YYYYMMDD.N` no título, ex.: `release: 20261218.1 — ...` — nunca `develop → main` direto).
   3. A descrição do PR **deve sempre conter**:
      - **O que foi alterado** (resumo objetivo dos arquivos/componentes).
      - **Por que foi alterado** (contexto da fatia/regra).
