@@ -1,10 +1,13 @@
 using Grid.Application.Comum.Excecoes;
 using Grid.Application.Comum.Interfaces;
+using Grid.Application.Modulos.AuthGaragem.Constantes;
 using Grid.Application.Modulos.Corrida.DTOs.Requests;
 using Grid.Application.Modulos.Corrida.Interfaces;
 using Grid.Application.Modulos.Corrida.Modelos;
 using Grid.Application.Modulos.Corrida.Servicos;
 using Grid.Domain.Comum.Projecoes;
+using Grid.Domain.Modulos.AuthGaragem.Entidades;
+using Grid.Domain.Modulos.AuthGaragem.Repositorios;
 using Grid.Domain.Modulos.Corrida.Entidades;
 using Grid.Domain.Modulos.Corrida.Enums;
 using Grid.Domain.Modulos.Corrida.Projecoes;
@@ -51,6 +54,7 @@ public sealed class TentativaServiceTests
             verificadorRepo,
             metricasService,
             new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
+            new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
             usuarioAtual);
 
         var resposta = await service.RegistrarTentativaAsync(rotaId, request, CancellationToken.None);
@@ -86,6 +90,7 @@ public sealed class TentativaServiceTests
             verificadorRepo,
             new CalculoMetricasTentativaService(),
             validadorFalso,
+            new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
             new UsuarioAtualFalso(pilotoId, estaAutenticado: true));
 
         var resposta = await service.RegistrarTentativaAsync(rotaId, CriarRequestMinimo(), CancellationToken.None);
@@ -145,6 +150,26 @@ public sealed class TentativaServiceTests
     }
 
     [Fact]
+    public async Task RegistrarTentativaAsync_DeveLancarRegraNegocioException_QuandoTermoSegurancaEstiverPendente()
+    {
+        var pilotoId = Guid.NewGuid();
+        var rotaId = Guid.NewGuid();
+        var service = new TentativaService(
+            new RotaRepositoryFalso(CriarRotaPublica(rotaId, publica: true)),
+            new TentativaRepositoryFalso(),
+            new VerificadorCercaFalso(new ResultadoPassagemCercas(0, 1)),
+            new CalculoMetricasTentativaService(),
+            new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
+            new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: false, versao: null)),
+            new UsuarioAtualFalso(pilotoId, estaAutenticado: true));
+
+        var ex = await Assert.ThrowsAsync<RegraNegocioException>(
+            () => service.RegistrarTentativaAsync(rotaId, CriarRequestMinimo(), CancellationToken.None));
+
+        Assert.Equal("CORRIDA.TERMO_SEGURANCA_PENDENTE", ex.Codigo);
+    }
+
+    [Fact]
     public async Task ObterPorIdAsync_DeveLancarRecursoNaoEncontradoException_QuandoTentativaNaoExistir()
     {
         var service = CriarService(estaAutenticado: true, rota: null, new ResultadoPassagemCercas(null, null));
@@ -158,14 +183,30 @@ public sealed class TentativaServiceTests
         Rota? rota,
         ResultadoPassagemCercas resultadoCercas)
     {
+        var pilotoId = Guid.NewGuid();
         return new TentativaService(
             new RotaRepositoryFalso(rota),
             new TentativaRepositoryFalso(),
             new VerificadorCercaFalso(resultadoCercas),
             new CalculoMetricasTentativaService(),
             new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
-            new UsuarioAtualFalso(Guid.NewGuid(), estaAutenticado));
+            new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
+            new UsuarioAtualFalso(pilotoId, estaAutenticado));
     }
+
+    private static Piloto CriarPilotoComTermo(Guid pilotoId, bool aceitouTermo, string? versao)
+        => new Piloto
+        {
+            Id = pilotoId,
+            UsuarioId = Guid.NewGuid(),
+            Apelido = "PilotoTeste",
+            ApelidoNormalizado = "PILOTOTESTE",
+            AceitouTermoSeguranca = aceitouTermo,
+            VersaoTermoSeguranca = versao,
+            TermoSegurancaAceitoEm = aceitouTermo ? DateTimeOffset.UtcNow : null,
+            CriadoEm = DateTimeOffset.UtcNow,
+            AtualizadoEm = DateTimeOffset.UtcNow
+        };
 
     private static RegistrarTentativaRequest CriarRequestMinimo()
     {
@@ -253,6 +294,28 @@ public sealed class TentativaServiceTests
             ContextoAntiTrapaca contexto,
             CancellationToken cancellationToken)
             => Task.FromResult(_resultado);
+    }
+
+    private sealed class PilotoRepositoryFalso : IPilotoRepository
+    {
+        private readonly Piloto? _piloto;
+
+        public PilotoRepositoryFalso(Piloto? piloto) => _piloto = piloto;
+
+        public Task<Piloto?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken)
+            => Task.FromResult(_piloto is not null && _piloto.Id == id ? _piloto : null);
+
+        public Task<Piloto?> ObterPorUsuarioIdAsync(Guid usuarioId, CancellationToken cancellationToken)
+            => Task.FromResult(_piloto is not null && _piloto.UsuarioId == usuarioId ? _piloto : null);
+
+        public Task<bool> ExisteApelidoAsync(string apelidoNormalizado, CancellationToken cancellationToken)
+            => Task.FromResult(false);
+
+        public Task AdicionarAsync(Piloto piloto, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task AtualizarAsync(Piloto piloto, CancellationToken cancellationToken)
+            => Task.CompletedTask;
     }
 
     private sealed class UsuarioAtualFalso : IUsuarioAtual

@@ -1,12 +1,14 @@
 using Grid.Application.Comum.DTOs.Responses;
 using Grid.Application.Modulos.Corrida.DTOs.Responses;
 using Grid.Application.Modulos.Corrida.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Grid.Api.Controllers;
 
 /// <summary>Endpoints de consulta de ranking e líder (recordista) de rotas cronometradas.</summary>
 [ApiController]
+[AllowAnonymous]
 [Route("api/v1/rotas/{rotaId:guid}")]
 public sealed class RankingRotaController : ControllerBase
 {

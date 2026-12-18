@@ -1,10 +1,12 @@
 using Grid.Application.Comum.Excecoes;
 using Grid.Application.Comum.Interfaces;
+using Grid.Application.Modulos.AuthGaragem.Constantes;
 using Grid.Application.Modulos.Corrida.DTOs.Requests;
 using Grid.Application.Modulos.Corrida.DTOs.Responses;
 using Grid.Application.Modulos.Corrida.Interfaces;
 using Grid.Application.Modulos.Corrida.Mappers;
 using Grid.Application.Modulos.Corrida.Modelos;
+using Grid.Domain.Modulos.AuthGaragem.Repositorios;
 using Grid.Domain.Modulos.Corrida.Entidades;
 using Grid.Domain.Modulos.Corrida.Enums;
 using Grid.Domain.Modulos.Corrida.Projecoes;
@@ -26,6 +28,7 @@ public sealed class TentativaService : ITentativaService
     private readonly IVerificadorCercaRotaRepository _verificadorCercaRotaRepository;
     private readonly ICalculoMetricasTentativaService _calculoMetricasService;
     private readonly IValidadorAntiTrapacaService _validadorAntiTrapacaService;
+    private readonly IPilotoRepository _pilotoRepository;
     private readonly IUsuarioAtual _usuarioAtual;
 
     public TentativaService(
@@ -34,6 +37,7 @@ public sealed class TentativaService : ITentativaService
         IVerificadorCercaRotaRepository verificadorCercaRotaRepository,
         ICalculoMetricasTentativaService calculoMetricasService,
         IValidadorAntiTrapacaService validadorAntiTrapacaService,
+        IPilotoRepository pilotoRepository,
         IUsuarioAtual usuarioAtual)
     {
         _rotaRepository = rotaRepository;
@@ -41,6 +45,7 @@ public sealed class TentativaService : ITentativaService
         _verificadorCercaRotaRepository = verificadorCercaRotaRepository;
         _calculoMetricasService = calculoMetricasService;
         _validadorAntiTrapacaService = validadorAntiTrapacaService;
+        _pilotoRepository = pilotoRepository;
         _usuarioAtual = usuarioAtual;
     }
 
@@ -55,6 +60,16 @@ public sealed class TentativaService : ITentativaService
         if (!_usuarioAtual.EstaAutenticado)
         {
             throw new UnauthorizedAccessException("Autenticação obrigatória para registrar uma tentativa.");
+        }
+
+        var piloto = await _pilotoRepository.ObterPorIdAsync(_usuarioAtual.PilotoId, cancellationToken)
+            ?? throw new UnauthorizedAccessException("Perfil de piloto não encontrado para o usuário autenticado.");
+
+        if (!piloto.AceitouTermoSeguranca || piloto.VersaoTermoSeguranca != TermoSegurancaConstantes.VersaoAtual)
+        {
+            throw new RegraNegocioException(
+                "CORRIDA.TERMO_SEGURANCA_PENDENTE",
+                $"É obrigatório aceitar a versão vigente ({TermoSegurancaConstantes.VersaoAtual}) do Termo de Segurança antes de registrar tentativas.");
         }
 
         if (request.Pontos is null || request.Pontos.Count < 2)

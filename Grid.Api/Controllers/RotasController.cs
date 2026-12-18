@@ -1,12 +1,14 @@
 using Grid.Application.Comum.DTOs.Responses;
 using Grid.Application.Modulos.Localizacao.DTOs.Responses;
 using Grid.Application.Modulos.Localizacao.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Grid.Api.Controllers;
 
 /// <summary>Endpoints de consulta de rotas cronometradas públicas.</summary>
 [ApiController]
+[AllowAnonymous]
 [Route("api/v1/rotas")]
 public sealed class RotasController : ControllerBase
 {
