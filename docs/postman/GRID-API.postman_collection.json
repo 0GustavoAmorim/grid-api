@@ -1,0 +1,758 @@
+{
+  "info": {
+    "_postman_id": "a7c2e9f1-4b3d-4c8a-9e12-000000000001",
+    "name": "GRID API (.NET 10)",
+    "description": "Collection completa e ordenada para testar todas as rotas da GRID API (compatível com Postman Collection Runner).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5129", "type": "string" },
+    { "key": "rotaInterlagosId", "value": "11111111-1111-4111-8111-111111111101", "type": "string" },
+    { "key": "rotaFrancoDaRochaId", "value": "11111111-1111-4111-8111-111111111104", "type": "string" },
+    { "key": "devPilotoId", "value": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "refreshToken", "value": "", "type": "string" },
+    { "key": "tentativaId", "value": "", "type": "string" },
+    { "key": "emailTeste", "value": "piloto.teste@grid.local", "type": "string" },
+    { "key": "apelidoTeste", "value": "PilotoTeste01", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "01 - Saude e OpenAPI",
+      "item": [
+        {
+          "name": "01.1 GET /health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Servico Saudavel', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.servico).to.eql('Grid.Api');",
+                  "    pm.expect(json.status).to.eql('Saudavel');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "01.2 GET /api/v1/saude",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Retorna horarioUtc', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.horarioUtc).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/saude",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "saude"]
+            }
+          }
+        },
+        {
+          "name": "01.3 GET /openapi/v1.json",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Documento OpenAPI valido', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.openapi).to.be.a('string');",
+                  "    pm.expect(json.paths).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/openapi/v1.json",
+              "host": ["{{baseUrl}}"],
+              "path": ["openapi", "v1.json"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Rotas e Paginacao",
+      "item": [
+        {
+          "name": "02.1 Listar rotas (Pagina 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Paginacao correta na pagina 1', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.pagina).to.eql(1);",
+                  "    pm.expect(json.tamanhoPagina).to.eql(2);",
+                  "    pm.expect(json.itens).to.be.an('array').with.lengthOf(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rotas?pagina=1&tamanhoPagina=2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rotas"],
+              "query": [
+                { "key": "pagina", "value": "1" },
+                { "key": "tamanhoPagina", "value": "2" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "02.2 Listar rotas (Pagina 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Paginacao correta na pagina 2', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.pagina).to.eql(2);",
+                  "    pm.expect(json.itens).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rotas?pagina=2&tamanhoPagina=2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rotas"],
+              "query": [
+                { "key": "pagina", "value": "2" },
+                { "key": "tamanhoPagina", "value": "2" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "02.3 Listar rotas (Pagina 0 - erro 422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422 Unprocessable Entity', function () { pm.response.to.have.status(422); });",
+                  "pm.test('Codigo de erro ROTA.PAGINA_INVALIDA', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.codigoErro).to.eql('ROTA.PAGINA_INVALIDA');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rotas?pagina=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rotas"],
+              "query": [
+                { "key": "pagina", "value": "0" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "02.4 Detalhe Interlagos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Rota Interlagos carregada com trajeto', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.id).to.eql(pm.collectionVariables.get('rotaInterlagosId'));",
+                  "    pm.expect(json.trajeto).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rotas/{{rotaInterlagosId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rotas", "{{rotaInterlagosId}}"]
+            }
+          }
+        },
+        {
+          "name": "02.5 Detalhe Franco da Rocha",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Rota Franco da Rocha carregada', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.id).to.eql(pm.collectionVariables.get('rotaFrancoDaRochaId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rotas/{{rotaFrancoDaRochaId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rotas", "{{rotaFrancoDaRochaId}}"]
+            }
+          }
+        },
+        {
+          "name": "02.6 Rota inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 Not Found', function () { pm.response.to.have.status(404); });",
+                  "pm.test('ProblemDetails retornado', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.codigoErro).to.eql('RECURSO.NAO_ENCONTRADO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rotas/00000000-0000-0000-0000-000000000000",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rotas", "00000000-0000-0000-0000-000000000000"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Autenticacao e Termo (Fatia 5)",
+      "item": [
+        {
+          "name": "03.1 Cadastrar piloto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created (ou 422 se ja cadastrado)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 422]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    pm.collectionVariables.set('accessToken', json.tokenAcesso);",
+                  "    pm.collectionVariables.set('refreshToken', json.refreshToken);",
+                  "    pm.test('Tokens salvos na colecao', function () {",
+                  "        pm.expect(json.tokenAcesso).to.be.a('string').and.not.empty;",
+                  "        pm.expect(json.refreshToken).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailTeste}}\",\n  \"senha\": \"SenhaForte#2026\",\n  \"apelido\": \"{{apelidoTeste}}\",\n  \"nomeCompleto\": \"Piloto Teste GRID\",\n  \"regiao\": \"SP\",\n  \"aceitouTermoSeguranca\": true,\n  \"versaoTermoSeguranca\": \"1.0\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/cadastrar",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "cadastrar"]
+            }
+          }
+        },
+        {
+          "name": "03.2 Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Retorna JWT e refresh token', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.tokenAcesso).to.be.a('string').and.not.empty;",
+                  "    pm.expect(json.refreshToken).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('accessToken', json.tokenAcesso);",
+                  "    pm.collectionVariables.set('refreshToken', json.refreshToken);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailTeste}}\",\n  \"senha\": \"SenhaForte#2026\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "03.3 Obter meu perfil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Perfil do piloto retornado', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.apelido).to.be.a('string');",
+                  "    pm.expect(json.aceitouTermoSeguranca).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pilotos/eu",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "pilotos", "eu"]
+            }
+          }
+        },
+        {
+          "name": "03.4 Aceitar termo de seguranca",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Termo 1.0 registrado', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.aceitouTermoSeguranca).to.eql(true);",
+                  "    pm.expect(json.versaoTermoSeguranca).to.eql('1.0');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"aceitou\": true,\n  \"versao\": \"1.0\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pilotos/eu/termo-seguranca",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "pilotos", "eu", "termo-seguranca"]
+            }
+          }
+        },
+        {
+          "name": "03.5 Renovar token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Tokens rotacionados', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.tokenAcesso).to.be.a('string').and.not.empty;",
+                  "    pm.expect(json.refreshToken).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('accessToken', json.tokenAcesso);",
+                  "    pm.collectionVariables.set('refreshToken', json.refreshToken);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/renovar",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "renovar"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Tentativas GPS e Anti-Trapaca",
+      "item": [
+        {
+          "name": "04.1 Registrar tentativa valida em Interlagos (201 Verificada)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Tentativa classificada como Verificada', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('Verificada');",
+                  "    pm.expect(json.id).to.be.a('string');",
+                  "    pm.collectionVariables.set('tentativaId', json.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "X-Dev-Piloto-Id", "value": "{{devPilotoId}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pontos\": [\n    { \"sequencia\": 1, \"longitude\": -46.69725, \"latitude\": -23.70110, \"velocidadeKmh\": 0.0, \"direcaoGraus\": 220.0, \"altitudeMetros\": 775.0, \"precisaoHorizontalMetros\": 4.5, \"registradoEm\": \"2026-12-14T10:00:00Z\" },\n    { \"sequencia\": 2, \"longitude\": -46.69792, \"latitude\": -23.70177, \"velocidadeKmh\": 55.0, \"direcaoGraus\": 220.0, \"altitudeMetros\": 774.0, \"precisaoHorizontalMetros\": 4.3, \"registradoEm\": \"2026-12-14T10:00:02Z\" },\n    { \"sequencia\": 3, \"longitude\": -46.69860, \"latitude\": -23.70245, \"velocidadeKmh\": 92.0, \"direcaoGraus\": 215.0, \"altitudeMetros\": 772.0, \"precisaoHorizontalMetros\": 4.2, \"registradoEm\": \"2026-12-14T10:00:04Z\" },\n    { \"sequencia\": 4, \"longitude\": -46.69940, \"latitude\": -23.70315, \"velocidadeKmh\": 108.0, \"direcaoGraus\": 210.0, \"altitudeMetros\": 771.0, \"precisaoHorizontalMetros\": 4.1, \"registradoEm\": \"2026-12-14T10:00:06Z\" },\n    { \"sequencia\": 5, \"longitude\": -46.69885, \"latitude\": -23.70420, \"velocidadeKmh\": 118.0, \"direcaoGraus\": 150.0, \"altitudeMetros\": 770.0, \"precisaoHorizontalMetros\": 4.0, \"registradoEm\": \"2026-12-14T10:00:08Z\" },\n    { \"sequencia\": 6, \"longitude\": -46.69740, \"latitude\": -23.70495, \"velocidadeKmh\": 135.0, \"direcaoGraus\": 115.0, \"altitudeMetros\": 770.0, \"precisaoHorizontalMetros\": 4.0, \"registradoEm\": \"2026-12-14T10:00:10Z\" },\n    { \"sequencia\": 7, \"longitude\": -46.69625, \"latitude\": -23.70530, \"velocidadeKmh\": 148.0, \"direcaoGraus\": 108.0, \"altitudeMetros\": 769.0, \"precisaoHorizontalMetros\": 4.0, \"registradoEm\": \"2026-12-14T10:00:12Z\" },\n    { \"sequencia\": 8, \"longitude\": -46.69510, \"latitude\": -23.70565, \"velocidadeKmh\": 158.0, \"direcaoGraus\": 106.0, \"altitudeMetros\": 769.0, \"precisaoHorizontalMetros\": 4.0, \"registradoEm\": \"2026-12-14T10:00:14Z\" },\n    { \"sequencia\": 9, \"longitude\": -46.69402, \"latitude\": -23.70590, \"velocidadeKmh\": 162.0, \"direcaoGraus\": 104.0, \"altitudeMetros\": 768.0, \"precisaoHorizontalMetros\": 4.0, \"registradoEm\": \"2026-12-14T10:00:16Z\" },\n    { \"sequencia\": 10, \"longitude\": -46.69295, \"latitude\": -23.70615, \"velocidadeKmh\": 165.0, \"direcaoGraus\": 102.0, \"altitudeMetros\": 768.0, \"precisaoHorizontalMetros\": 4.0, \"registradoEm\": \"2026-12-14T10:00:18Z\" }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rotas/{{rotaInterlagosId}}/tentativas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rotas", "{{rotaInterlagosId}}", "tentativas"]
+            }
+          }
+        },
+        {
+          "name": "04.2 Registrar tentativa com desvio e salto GPS (201 Rejeitada)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Tentativa classificada como Rejeitada com motivo', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('Rejeitada');",
+                  "    pm.expect(json.motivoRejeicao).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "X-Dev-Piloto-Id", "value": "{{devPilotoId}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pontos\": [\n    { \"sequencia\": 1, \"longitude\": -46.69725, \"latitude\": -23.70110, \"velocidadeKmh\": 0.0, \"direcaoGraus\": 200.0, \"altitudeMetros\": 775.0, \"precisaoHorizontalMetros\": 4.5, \"registradoEm\": \"2026-12-14T10:00:00Z\" },\n    { \"sequencia\": 2, \"longitude\": -46.68000, \"latitude\": -23.70000, \"velocidadeKmh\": 120.0, \"direcaoGraus\": 90.0, \"altitudeMetros\": 772.0, \"precisaoHorizontalMetros\": 4.2, \"registradoEm\": \"2026-12-14T10:00:01Z\" },\n    { \"sequencia\": 3, \"longitude\": -46.69295, \"latitude\": -23.70615, \"velocidadeKmh\": 162.0, \"direcaoGraus\": 140.0, \"altitudeMetros\": 768.0, \"precisaoHorizontalMetros\": 4.0, \"registradoEm\": \"2026-12-14T10:00:02Z\" }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rotas/{{rotaInterlagosId}}/tentativas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rotas", "{{rotaInterlagosId}}", "tentativas"]
+            }
+          }
+        },
+        {
+          "name": "04.3 Registrar tentativa sem cruzar chegada (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422 Unprocessable Entity', function () { pm.response.to.have.status(422); });",
+                  "pm.test('Codigo de erro CORRIDA.CHEGADA_NAO_DETECTADA', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.codigoErro).to.eql('CORRIDA.CHEGADA_NAO_DETECTADA');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "X-Dev-Piloto-Id", "value": "{{devPilotoId}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pontos\": [\n    { \"sequencia\": 1, \"longitude\": -46.69725, \"latitude\": -23.70110, \"velocidadeKmh\": 0.0, \"direcaoGraus\": 220.0, \"altitudeMetros\": 775.0, \"precisaoHorizontalMetros\": 4.5, \"registradoEm\": \"2026-12-14T10:00:00Z\" },\n    { \"sequencia\": 2, \"longitude\": -46.69860, \"latitude\": -23.70245, \"velocidadeKmh\": 85.0, \"direcaoGraus\": 215.0, \"altitudeMetros\": 772.0, \"precisaoHorizontalMetros\": 4.2, \"registradoEm\": \"2026-12-14T10:00:02Z\" }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rotas/{{rotaInterlagosId}}/tentativas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rotas", "{{rotaInterlagosId}}", "tentativas"]
+            }
+          }
+        },
+        {
+          "name": "04.4 Consultar detalhe da tentativa criada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Detalhe da tentativa contem pontos', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.id).to.eql(pm.collectionVariables.get('tentativaId'));",
+                  "    pm.expect(json.pontos).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tentativas/{{tentativaId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tentativas", "{{tentativaId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Ranking e Lider da Rota",
+      "item": [
+        {
+          "name": "05.1 Obter ranking da rota Interlagos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Ranking paginado retornado', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.pagina).to.eql(1);",
+                  "    pm.expect(json.itens).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rotas/{{rotaInterlagosId}}/ranking?pagina=1&tamanhoPagina=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rotas", "{{rotaInterlagosId}}", "ranking"],
+              "query": [
+                { "key": "pagina", "value": "1" },
+                { "key": "tamanhoPagina", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "05.2 Obter lider da rota Interlagos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Dados do lider retornados', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.rotaId).to.eql(pm.collectionVariables.get('rotaInterlagosId'));",
+                  "    pm.expect(json.possuiLider).to.be.a('boolean');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rotas/{{rotaInterlagosId}}/lider",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rotas", "{{rotaInterlagosId}}", "lider"]
+            }
+          }
+        },
+        {
+          "name": "05.3 Ranking de rota inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 Not Found', function () { pm.response.to.have.status(404); });",
+                  "pm.test('ProblemDetails retornado', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.codigoErro).to.eql('RECURSO.NAO_ENCONTRADO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rotas/00000000-0000-0000-0000-000000000000/ranking?pagina=1&tamanhoPagina=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rotas", "00000000-0000-0000-0000-000000000000", "ranking"],
+              "query": [
+                { "key": "pagina", "value": "1" },
+                { "key": "tamanhoPagina", "value": "10" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Logout (Fatia 5)",
+      "item": [
+        {
+          "name": "06.1 Sair e revogar sessao",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204 No Content', function () { pm.response.to.have.status(204); });",
+                  "pm.collectionVariables.set('accessToken', '');",
+                  "pm.collectionVariables.set('refreshToken', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/sair",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "sair"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

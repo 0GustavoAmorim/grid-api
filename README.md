@@ -61,7 +61,7 @@ Endpoints disponíveis:
 - `GET http://localhost:5129/api/v1/saude` — verificação de saúde versionada (PT-BR)
 - `GET http://localhost:5129/openapi/v1.json` — documento OpenAPI nativo do .NET 10 (ambiente `Development`)
 
-Exemplos prontos para execução estão disponíveis em `Grid.Api/Grid.Api.http`.
+Exemplos prontos para execução estão disponíveis em `Grid.Api/Grid.Api.http` e via Postman em `docs/postman/GRID-API.postman_collection.json` (basta importar o arquivo no Postman e executar a coleção em ordem pelo Collection Runner).
 
 ---
 
