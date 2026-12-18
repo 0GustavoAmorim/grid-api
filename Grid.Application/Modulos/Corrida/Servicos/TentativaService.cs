@@ -1,0 +1,166 @@
+using Grid.Application.Comum.Excecoes;
+using Grid.Application.Comum.Interfaces;
+using Grid.Application.Modulos.Corrida.DTOs.Requests;
+using Grid.Application.Modulos.Corrida.DTOs.Responses;
+using Grid.Application.Modulos.Corrida.Interfaces;
+using Grid.Application.Modulos.Corrida.Mappers;
+using Grid.Application.Modulos.Corrida.Modelos;
+using Grid.Domain.Modulos.Corrida.Entidades;
+using Grid.Domain.Modulos.Corrida.Enums;
+using Grid.Domain.Modulos.Corrida.Projecoes;
+using Grid.Domain.Modulos.Corrida.Repositorios;
+using Grid.Domain.Modulos.Localizacao.Repositorios;
+using NetTopologySuite;
+using NetTopologySuite.Geometries;
+
+namespace Grid.Application.Modulos.Corrida.Servicos;
+
+/// <summary>Serviço responsável pela orquestração do registro e consulta de tentativas de rota.</summary>
+public sealed class TentativaService : ITentativaService
+{
+    private static readonly GeometryFactory FabricaGeometria =
+        NtsGeometryServices.Instance.CreateGeometryFactory(srid: 4326);
+
+    private readonly IRotaRepository _rotaRepository;
+    private readonly ITentativaRepository _tentativaRepository;
+    private readonly IVerificadorCercaRotaRepository _verificadorCercaRotaRepository;
+    private readonly ICalculoMetricasTentativaService _calculoMetricasService;
+    private readonly IValidadorAntiTrapacaService _validadorAntiTrapacaService;
+    private readonly IUsuarioAtual _usuarioAtual;
+
+    public TentativaService(
+        IRotaRepository rotaRepository,
+        ITentativaRepository tentativaRepository,
+        IVerificadorCercaRotaRepository verificadorCercaRotaRepository,
+        ICalculoMetricasTentativaService calculoMetricasService,
+        IValidadorAntiTrapacaService validadorAntiTrapacaService,
+        IUsuarioAtual usuarioAtual)
+    {
+        _rotaRepository = rotaRepository;
+        _tentativaRepository = tentativaRepository;
+        _verificadorCercaRotaRepository = verificadorCercaRotaRepository;
+        _calculoMetricasService = calculoMetricasService;
+        _validadorAntiTrapacaService = validadorAntiTrapacaService;
+        _usuarioAtual = usuarioAtual;
+    }
+
+    /// <inheritdoc />
+    public async Task<TentativaResponse> RegistrarTentativaAsync(
+        Guid rotaId,
+        RegistrarTentativaRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (!_usuarioAtual.EstaAutenticado)
+        {
+            throw new UnauthorizedAccessException("Autenticação obrigatória para registrar uma tentativa.");
+        }
+
+        if (request.Pontos is null || request.Pontos.Count < 2)
+        {
+            throw new RegraNegocioException(
+                "CORRIDA.PONTOS_INSUFICIENTES",
+                "A tentativa deve conter ao menos 2 pontos de telemetria.");
+        }
+
+        var rota = await _rotaRepository.ObterPorIdAsync(rotaId, cancellationToken);
+
+        if (rota is null || !rota.Publica)
+        {
+            throw new RecursoNaoEncontradoException($"Rota '{rotaId}' não encontrada.");
+        }
+
+        var pontosOrdenados = request.Pontos
+            .OrderBy(p => p.Sequencia)
+            .ToArray();
+
+        var pontosVerificacao = new PontoVerificacaoCerca[pontosOrdenados.Length];
+        for (var i = 0; i < pontosOrdenados.Length; i++)
+        {
+            pontosVerificacao[i] = new PontoVerificacaoCerca(
+                Indice: i,
+                Longitude: pontosOrdenados[i].Longitude,
+                Latitude: pontosOrdenados[i].Latitude);
+        }
+
+        var passagemCercas = await _verificadorCercaRotaRepository.VerificarPassagemLargadaChegadaAsync(
+            rotaId,
+            pontosVerificacao,
+            cancellationToken);
+
+        if (!passagemCercas.IndiceLargada.HasValue)
+        {
+            throw new RegraNegocioException(
+                "CORRIDA.LARGADA_NAO_DETECTADA",
+                "Os pontos de telemetria não passaram pela cerca de largada da rota.");
+        }
+
+        if (!passagemCercas.IndiceChegada.HasValue)
+        {
+            throw new RegraNegocioException(
+                "CORRIDA.CHEGADA_NAO_DETECTADA",
+                "Os pontos de telemetria não passaram pela cerca de chegada após a largada.");
+        }
+
+        var indiceLargada = passagemCercas.IndiceLargada.Value;
+        var indiceChegada = passagemCercas.IndiceChegada.Value;
+        var pontosTrecho = pontosOrdenados[indiceLargada..(indiceChegada + 1)];
+
+        var metricas = _calculoMetricasService.Calcular(pontosTrecho);
+        var resultadoAntiTrapaca = await _validadorAntiTrapacaService.ValidarAsync(
+            new ContextoAntiTrapaca(rotaId, pontosTrecho),
+            cancellationToken);
+
+        var status = resultadoAntiTrapaca.Aprovada
+            ? StatusTentativa.Verificada
+            : StatusTentativa.Rejeitada;
+        string? motivoRejeicao = null;
+        if (!resultadoAntiTrapaca.Aprovada)
+        {
+            var motivoCompleto = string.Join("; ", resultadoAntiTrapaca.Motivos);
+            motivoRejeicao = motivoCompleto.Length > 500
+                ? motivoCompleto[..500]
+                : motivoCompleto;
+        }
+
+        var agora = DateTimeOffset.UtcNow;
+        var tentativaId = Guid.CreateVersion7();
+
+        var tentativa = new TentativaRota
+        {
+            Id = tentativaId,
+            RotaId = rotaId,
+            PilotoId = _usuarioAtual.PilotoId,
+            Status = status,
+            MotivoRejeicao = motivoRejeicao,
+            IniciadaEm = metricas.IniciadaEm,
+            FinalizadaEm = metricas.FinalizadaEm,
+            TempoTotal = metricas.TempoTotal,
+            VelocidadeMediaKmh = metricas.VelocidadeMediaKmh,
+            VelocidadeMaximaKmh = metricas.VelocidadeMaximaKmh,
+            ZeroACemSegundos = metricas.ZeroACemSegundos,
+            DistanciaPercorridaMetros = metricas.DistanciaPercorridaMetros,
+            Pontos = pontosTrecho.ParaEntidadePontos(tentativaId, FabricaGeometria, agora),
+            CriadoEm = agora,
+            AtualizadoEm = agora
+        };
+
+        await _tentativaRepository.AdicionarAsync(tentativa, cancellationToken);
+
+        return tentativa.ParaResponse();
+    }
+
+    /// <inheritdoc />
+    public async Task<TentativaDetalheResponse> ObterPorIdAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var tentativa = await _tentativaRepository.ObterPorIdAsync(id, cancellationToken);
+
+        if (tentativa is null)
+        {
+            throw new RecursoNaoEncontradoException($"Tentativa '{id}' não encontrada.");
+        }
+
+        return tentativa.ParaDetalheResponse();
+    }
+}

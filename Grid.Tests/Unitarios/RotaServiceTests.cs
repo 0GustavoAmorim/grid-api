@@ -1,5 +1,6 @@
 using Grid.Application.Comum.Excecoes;
 using Grid.Application.Modulos.Localizacao.Servicos;
+using Grid.Domain.Comum.Projecoes;
 using Grid.Domain.Modulos.Localizacao.Entidades;
 using Grid.Domain.Modulos.Localizacao.Projecoes;
 using Grid.Domain.Modulos.Localizacao.Repositorios;
@@ -27,10 +28,15 @@ public sealed class RotaServiceTests
         var service = new RotaService(repositorio);
         using var cts = new CancellationTokenSource();
 
-        var resultado = await service.ListarPublicasAsync(cts.Token);
+        var resultado = await service.ListarPublicasAsync(1, 20, cts.Token);
 
         Assert.Equal(cts.Token, repositorio.UltimoCancellationToken);
-        var item = Assert.Single(resultado);
+        Assert.Equal(1, resultado.Pagina);
+        Assert.Equal(20, resultado.TamanhoPagina);
+        Assert.Equal(1, resultado.TotalItens);
+        Assert.Equal(1, resultado.TotalPaginas);
+        Assert.False(resultado.TemProximaPagina);
+        var item = Assert.Single(resultado.Itens);
         Assert.Equal(rota.Id, item.Id);
         Assert.Equal(rota.Nome, item.Nome);
         Assert.Equal(rota.DistanciaMetros, item.DistanciaMetros);
@@ -44,6 +50,63 @@ public sealed class RotaServiceTests
         Assert.Equal("São Paulo", item.Cidade);
         Assert.Equal("SP", item.Estado);
         Assert.Equal(criadoEm, item.CriadoEm);
+    }
+
+    [Fact]
+    public async Task ListarPublicasAsync_DeveCalcularMetadadosDePaginacaoCorretamente()
+    {
+        var criadoEm = new DateTimeOffset(2026, 12, 12, 18, 30, 0, TimeSpan.Zero);
+        var rota1 = CriarRotaExemplo(Guid.Parse("11111111-1111-4111-8111-111111111101"), publica: true, criadoEm);
+        var rota2 = CriarRotaExemplo(Guid.Parse("11111111-1111-4111-8111-111111111102"), publica: true, criadoEm);
+        var rota3 = CriarRotaExemplo(Guid.Parse("11111111-1111-4111-8111-111111111103"), publica: true, criadoEm);
+
+        var repositorio = new RotaRepositoryFalso([rota1, rota2, rota3]);
+        var service = new RotaService(repositorio);
+
+        var pagina1 = await service.ListarPublicasAsync(1, 2, CancellationToken.None);
+        Assert.Equal(1, pagina1.Pagina);
+        Assert.Equal(2, pagina1.TamanhoPagina);
+        Assert.Equal(3, pagina1.TotalItens);
+        Assert.Equal(2, pagina1.TotalPaginas);
+        Assert.True(pagina1.TemProximaPagina);
+        Assert.Equal(2, pagina1.Itens.Count);
+
+        var pagina2 = await service.ListarPublicasAsync(2, 2, CancellationToken.None);
+        Assert.Equal(2, pagina2.Pagina);
+        Assert.Equal(2, pagina2.TamanhoPagina);
+        Assert.Equal(3, pagina2.TotalItens);
+        Assert.Equal(2, pagina2.TotalPaginas);
+        Assert.False(pagina2.TemProximaPagina);
+        Assert.Single(pagina2.Itens);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task ListarPublicasAsync_DeveLancarRegraNegocioException_QuandoPaginaForMenorQueUm(int paginaInvalida)
+    {
+        var repositorio = new RotaRepositoryFalso([]);
+        var service = new RotaService(repositorio);
+
+        var excecao = await Assert.ThrowsAsync<RegraNegocioException>(
+            () => service.ListarPublicasAsync(paginaInvalida, 20, CancellationToken.None));
+
+        Assert.Equal("ROTA.PAGINA_INVALIDA", excecao.Codigo);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    [InlineData(51)]
+    public async Task ListarPublicasAsync_DeveLancarRegraNegocioException_QuandoTamanhoPaginaForInvalido(int tamanhoInvalido)
+    {
+        var repositorio = new RotaRepositoryFalso([]);
+        var service = new RotaService(repositorio);
+
+        var excecao = await Assert.ThrowsAsync<RegraNegocioException>(
+            () => service.ListarPublicasAsync(1, tamanhoInvalido, CancellationToken.None));
+
+        Assert.Equal("ROTA.TAMANHO_PAGINA_INVALIDO", excecao.Codigo);
     }
 
     [Fact]
@@ -155,13 +218,22 @@ public sealed class RotaServiceTests
 
         public CancellationToken UltimoCancellationToken { get; private set; }
 
-        public Task<IReadOnlyList<RotaResumoLeitura>> ListarPublicasAsync(CancellationToken cancellationToken)
+        public Task<ResultadoPaginado<RotaResumoLeitura>> ListarPublicasAsync(
+            int pagina,
+            int tamanhoPagina,
+            CancellationToken cancellationToken)
         {
             UltimoCancellationToken = cancellationToken;
-            IReadOnlyList<RotaResumoLeitura> publicas = _rotas
+            var publicas = _rotas
                 .Where(r => r.Publica)
                 .OrderByDescending(r => r.Oficial)
                 .ThenBy(r => r.Nome)
+                .ThenBy(r => r.Id)
+                .ToArray();
+
+            IReadOnlyList<RotaResumoLeitura> itens = publicas
+                .Skip((pagina - 1) * tamanhoPagina)
+                .Take(tamanhoPagina)
                 .Select(r => new RotaResumoLeitura(
                     r.Id,
                     r.Nome,
@@ -176,7 +248,11 @@ public sealed class RotaServiceTests
                     r.CriadoEm))
                 .ToArray();
 
-            return Task.FromResult(publicas);
+            return Task.FromResult(new ResultadoPaginado<RotaResumoLeitura>(
+                itens,
+                pagina,
+                tamanhoPagina,
+                publicas.Length));
         }
 
         public Task<Rota?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken)

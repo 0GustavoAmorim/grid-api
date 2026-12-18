@@ -21,7 +21,7 @@ public sealed class RotasPostGisTests : IAsyncLifetime
     public Task DisposeAsync() => _container.DisposeAsync().AsTask();
 
     [Fact]
-    public async Task MigrateESeedIdempotente_DevePopularTresRotasPostGisEPermitirLeituraViaRepositorio()
+    public async Task MigrateESeedIdempotente_DevePopularQuatroRotasPostGisEPermitirLeituraViaRepositorio()
     {
         var opcoes = new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(
@@ -38,26 +38,30 @@ public sealed class RotasPostGisTests : IAsyncLifetime
             var inseridasPrimeiraExecucao = await seedService.ExecutarAsync();
             var inseridasSegundaExecucao = await seedService.ExecutarAsync();
 
-            Assert.Equal(3, inseridasPrimeiraExecucao);
+            Assert.Equal(4, inseridasPrimeiraExecucao);
             Assert.Equal(0, inseridasSegundaExecucao);
-            Assert.Equal(3, await contextoMigracao.Rotas.CountAsync());
+            Assert.Equal(4, await contextoMigracao.Rotas.CountAsync());
         }
 
         await using var contextoLeitura = new AppDbContext(opcoes);
         var repositorio = new RotaRepository(contextoLeitura);
 
-        var rotas = await repositorio.ListarPublicasAsync(CancellationToken.None);
+        var resultado = await repositorio.ListarPublicasAsync(1, 20, CancellationToken.None);
 
-        Assert.Equal(3, rotas.Count);
+        Assert.Equal(1, resultado.Pagina);
+        Assert.Equal(20, resultado.TamanhoPagina);
+        Assert.Equal(4, resultado.TotalItens);
+        Assert.Equal(4, resultado.Itens.Count);
         Assert.Equal(
             [
                 "Autodromo Internacional de Curitiba - Trecho Oficial",
+                "Franco da Rocha - ETEC a Ponte da Barragem de Mairipora",
                 "Interlagos - S do Senna a Reta Oposta",
                 "Velo Citta - Circuito Principal"
             ],
-            rotas.Select(r => r.Nome).ToArray());
+            resultado.Itens.Select(r => r.Nome).ToArray());
 
-        foreach (var rota in rotas)
+        foreach (var rota in resultado.Itens)
         {
             Assert.True(rota.DistanciaMetros > 0);
             Assert.NotNull(rota.PontoLargada);
@@ -65,6 +69,26 @@ public sealed class RotasPostGisTests : IAsyncLifetime
             Assert.Equal(SridWgs84, rota.PontoLargada.SRID);
             Assert.Equal(SridWgs84, rota.PontoChegada.SRID);
         }
+
+        var pagina1 = await repositorio.ListarPublicasAsync(1, 2, CancellationToken.None);
+        Assert.Equal(4, pagina1.TotalItens);
+        Assert.Equal(2, pagina1.Itens.Count);
+        Assert.Equal(
+            [
+                "Autodromo Internacional de Curitiba - Trecho Oficial",
+                "Franco da Rocha - ETEC a Ponte da Barragem de Mairipora"
+            ],
+            pagina1.Itens.Select(r => r.Nome).ToArray());
+
+        var pagina2 = await repositorio.ListarPublicasAsync(2, 2, CancellationToken.None);
+        Assert.Equal(4, pagina2.TotalItens);
+        Assert.Equal(2, pagina2.Itens.Count);
+        Assert.Equal(
+            [
+                "Interlagos - S do Senna a Reta Oposta",
+                "Velo Citta - Circuito Principal"
+            ],
+            pagina2.Itens.Select(r => r.Nome).ToArray());
 
         var interlagos = await repositorio.ObterPorIdAsync(IdInterlagos, CancellationToken.None);
 

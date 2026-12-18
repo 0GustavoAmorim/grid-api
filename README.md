@@ -94,3 +94,9 @@ feat/* | fix/* | chore/* | refactor/*
 - **`develop`**: recebe entregas via Pull Request de branches curtas (`feat/*`, `fix/*`, `chore/*`, `refactor/*`).
 - **Commits**: pequenos, atômicos e seguindo Conventional Commits em PT-BR (`feat:`, `fix:`, `chore:`, `refactor:`, `test:`, `docs:`).
 - **Critério de conclusão**: build limpo (`dotnet build Grid.slnx` com 0 erros e 0 avisos) e 100% dos testes aprovados (`dotnet test Grid.slnx`).
+
+---
+
+## Próximos Passos / Roadmap
+
+- **Filtro por proximidade geográfica em `GET /api/v1/rotas`:** adicionar suporte a `?latitude=...&longitude=...&raioKm=...` utilizando `ST_DWithin` em `ponto_largada` com o índice espacial `GIST` existente.
