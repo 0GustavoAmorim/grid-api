@@ -1,6 +1,7 @@
 using Grid.Application.Comum.DTOs.Responses;
 using Grid.Application.Modulos.Corrida.DTOs.Responses;
 using Grid.Application.Modulos.Corrida.Interfaces;
+using Grid.Domain.Modulos.AuthGaragem.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -28,9 +29,10 @@ public sealed class RankingRotaController : ControllerBase
         Guid rotaId,
         [FromQuery] int pagina = 1,
         [FromQuery] int tamanhoPagina = 20,
+        [FromQuery] ClasseCarro? classe = null,
         CancellationToken cancellationToken = default)
     {
-        var ranking = await _rankingRotaService.ObterRankingAsync(rotaId, pagina, tamanhoPagina, cancellationToken);
+        var ranking = await _rankingRotaService.ObterRankingAsync(rotaId, pagina, tamanhoPagina, classe, cancellationToken);
         return Ok(ranking);
     }
 
@@ -40,9 +42,10 @@ public sealed class RankingRotaController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<LiderRotaResponse>> ObterLiderAsync(
         Guid rotaId,
-        CancellationToken cancellationToken)
+        [FromQuery] ClasseCarro? classe = null,
+        CancellationToken cancellationToken = default)
     {
-        var lider = await _rankingRotaService.ObterLiderAsync(rotaId, cancellationToken);
+        var lider = await _rankingRotaService.ObterLiderAsync(rotaId, classe, cancellationToken);
         return Ok(lider);
     }
 }
