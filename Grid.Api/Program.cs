@@ -98,8 +98,11 @@ builder.Services.AddSingleton<IGeradorTokenAcessoService, GeradorTokenAcessoServ
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IPilotoRepository, PilotoRepository>();
 builder.Services.AddScoped<ITokenAtualizacaoRepository, TokenAtualizacaoRepository>();
+builder.Services.AddScoped<ICarroRepository, CarroRepository>();
+builder.Services.AddSingleton<ICalculadoraClasseCarroService, CalculadoraClasseCarroService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IPilotoService, PilotoService>();
+builder.Services.AddScoped<IGaragemService, GaragemService>();
 
 builder.Services.AddScoped<IRotaRepository, RotaRepository>();
 builder.Services.AddScoped<IRotaService, RotaService>();
