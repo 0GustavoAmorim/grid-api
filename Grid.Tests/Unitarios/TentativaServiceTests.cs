@@ -7,6 +7,7 @@ using Grid.Application.Modulos.Corrida.Modelos;
 using Grid.Application.Modulos.Corrida.Servicos;
 using Grid.Domain.Comum.Projecoes;
 using Grid.Domain.Modulos.AuthGaragem.Entidades;
+using Grid.Domain.Modulos.AuthGaragem.Enums;
 using Grid.Domain.Modulos.AuthGaragem.Repositorios;
 using Grid.Domain.Modulos.Corrida.Entidades;
 using Grid.Domain.Modulos.Corrida.Enums;
@@ -55,6 +56,7 @@ public sealed class TentativaServiceTests
             metricasService,
             new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
             new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
+            new CarroRepositoryFalso(),
             usuarioAtual);
 
         var resposta = await service.RegistrarTentativaAsync(rotaId, request, CancellationToken.None);
@@ -91,6 +93,7 @@ public sealed class TentativaServiceTests
             new CalculoMetricasTentativaService(),
             validadorFalso,
             new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
+            new CarroRepositoryFalso(),
             new UsuarioAtualFalso(pilotoId, estaAutenticado: true));
 
         var resposta = await service.RegistrarTentativaAsync(rotaId, CriarRequestMinimo(), CancellationToken.None);
@@ -150,6 +153,73 @@ public sealed class TentativaServiceTests
     }
 
     [Fact]
+    public async Task RegistrarTentativaAsync_DeveUsarCarroPrincipalEGravarSnapshotDeClasse()
+    {
+        var pilotoId = Guid.NewGuid();
+        var rotaId = Guid.NewGuid();
+        var carroPrincipal = new Carro
+        {
+            Id = Guid.NewGuid(),
+            PilotoId = pilotoId,
+            Marca = "Honda",
+            Modelo = "Civic Si",
+            Classe = ClasseCarro.B,
+            Principal = true,
+            Ativo = true
+        };
+        var tentativaRepo = new TentativaRepositoryFalso();
+
+        var service = new TentativaService(
+            new RotaRepositoryFalso(CriarRotaPublica(rotaId, publica: true)),
+            tentativaRepo,
+            new VerificadorCercaFalso(new ResultadoPassagemCercas(0, 1)),
+            new CalculoMetricasTentativaService(),
+            new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
+            new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
+            new CarroRepositoryFalso(carroPrincipal),
+            new UsuarioAtualFalso(pilotoId, estaAutenticado: true));
+
+        var resposta = await service.RegistrarTentativaAsync(rotaId, CriarRequestMinimo(), CancellationToken.None);
+
+        Assert.Equal(carroPrincipal.Id, resposta.CarroId);
+        Assert.Equal(ClasseCarro.B, resposta.ClasseCarro);
+        Assert.Equal(carroPrincipal.Id, tentativaRepo.UltimaAdicionada?.CarroId);
+        Assert.Equal(ClasseCarro.B, tentativaRepo.UltimaAdicionada?.ClasseCarro);
+    }
+
+    [Fact]
+    public async Task RegistrarTentativaAsync_DeveLancarRecursoNaoEncontrado_QuandoCarroPertencerAOutroPiloto()
+    {
+        var pilotoId = Guid.NewGuid();
+        var outroPilotoId = Guid.NewGuid();
+        var rotaId = Guid.NewGuid();
+        var carroOutroPiloto = new Carro
+        {
+            Id = Guid.NewGuid(),
+            PilotoId = outroPilotoId,
+            Marca = "Porsche",
+            Modelo = "911 GT3",
+            Classe = ClasseCarro.S,
+            Ativo = true
+        };
+
+        var service = new TentativaService(
+            new RotaRepositoryFalso(CriarRotaPublica(rotaId, publica: true)),
+            new TentativaRepositoryFalso(),
+            new VerificadorCercaFalso(new ResultadoPassagemCercas(0, 1)),
+            new CalculoMetricasTentativaService(),
+            new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
+            new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
+            new CarroRepositoryFalso(carroOutroPiloto),
+            new UsuarioAtualFalso(pilotoId, estaAutenticado: true));
+
+        var request = CriarRequestMinimo() with { CarroId = carroOutroPiloto.Id };
+
+        await Assert.ThrowsAsync<RecursoNaoEncontradoException>(
+            () => service.RegistrarTentativaAsync(rotaId, request, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task RegistrarTentativaAsync_DeveLancarRegraNegocioException_QuandoTermoSegurancaEstiverPendente()
     {
         var pilotoId = Guid.NewGuid();
@@ -161,6 +231,7 @@ public sealed class TentativaServiceTests
             new CalculoMetricasTentativaService(),
             new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
             new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: false, versao: null)),
+            new CarroRepositoryFalso(),
             new UsuarioAtualFalso(pilotoId, estaAutenticado: true));
 
         var ex = await Assert.ThrowsAsync<RegraNegocioException>(
@@ -191,6 +262,7 @@ public sealed class TentativaServiceTests
             new CalculoMetricasTentativaService(),
             new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
             new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
+            new CarroRepositoryFalso(),
             new UsuarioAtualFalso(pilotoId, estaAutenticado));
     }
 
@@ -315,6 +387,31 @@ public sealed class TentativaServiceTests
             => Task.CompletedTask;
 
         public Task AtualizarAsync(Piloto piloto, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+    }
+
+    private sealed class CarroRepositoryFalso : ICarroRepository
+    {
+        private readonly Carro? _carro;
+
+        public CarroRepositoryFalso(Carro? carro = null) => _carro = carro;
+
+        public Task<IReadOnlyList<Carro>> ListarAtivosPorPilotoAsync(Guid pilotoId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<Carro>>(_carro is not null && _carro.PilotoId == pilotoId ? [_carro] : []);
+
+        public Task<Carro?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken)
+            => Task.FromResult(_carro is not null && _carro.Id == id ? _carro : null);
+
+        public Task<Carro?> ObterPrincipalPorPilotoAsync(Guid pilotoId, CancellationToken cancellationToken)
+            => Task.FromResult(_carro is not null && _carro.PilotoId == pilotoId && _carro.Principal ? _carro : null);
+
+        public Task AdicionarAsync(Carro carro, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task AtualizarAsync(Carro carro, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task DesmarcarPrincipaisPorPilotoAsync(Guid pilotoId, CancellationToken cancellationToken)
             => Task.CompletedTask;
     }
 
