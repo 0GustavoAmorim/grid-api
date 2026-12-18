@@ -22,7 +22,9 @@ public static class RankingRotaMapper
             VelocidadeMediaKmh: item.VelocidadeMediaKmh,
             VelocidadeMaximaKmh: item.VelocidadeMaximaKmh,
             ZeroACemSegundos: item.ZeroACemSegundos,
-            RegistradaEm: item.RegistradaEm);
+            RegistradaEm: item.RegistradaEm,
+            ClasseCarro: item.ClasseCarro,
+            ModeloCarro: item.ModeloCarro);
     }
 
     private static string FormatarTempo(TimeSpan tempo)

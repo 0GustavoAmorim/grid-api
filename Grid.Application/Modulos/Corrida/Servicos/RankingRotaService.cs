@@ -3,6 +3,7 @@ using Grid.Application.Comum.Excecoes;
 using Grid.Application.Modulos.Corrida.DTOs.Responses;
 using Grid.Application.Modulos.Corrida.Interfaces;
 using Grid.Application.Modulos.Corrida.Mappers;
+using Grid.Domain.Modulos.AuthGaragem.Enums;
 using Grid.Domain.Modulos.Corrida.Repositorios;
 using Grid.Domain.Modulos.Localizacao.Repositorios;
 
@@ -27,6 +28,7 @@ public sealed class RankingRotaService : IRankingRotaService
         Guid rotaId,
         int pagina,
         int tamanhoPagina,
+        ClasseCarro? classe,
         CancellationToken cancellationToken)
     {
         if (pagina < 1)
@@ -53,6 +55,7 @@ public sealed class RankingRotaService : IRankingRotaService
             rotaId,
             pagina,
             tamanhoPagina,
+            classe,
             cancellationToken);
 
         var itens = resultado.Itens
@@ -74,7 +77,10 @@ public sealed class RankingRotaService : IRankingRotaService
     }
 
     /// <inheritdoc />
-    public async Task<LiderRotaResponse> ObterLiderAsync(Guid rotaId, CancellationToken cancellationToken)
+    public async Task<LiderRotaResponse> ObterLiderAsync(
+        Guid rotaId,
+        ClasseCarro? classe,
+        CancellationToken cancellationToken)
     {
         var rota = await _rotaRepository.ObterPorIdAsync(rotaId, cancellationToken);
         if (rota is null || !rota.Publica)
@@ -82,7 +88,7 @@ public sealed class RankingRotaService : IRankingRotaService
             throw new RecursoNaoEncontradoException($"Rota '{rotaId}' não encontrada.");
         }
 
-        var lider = await _rankingRotaRepository.ObterLiderAsync(rotaId, cancellationToken);
+        var lider = await _rankingRotaRepository.ObterLiderAsync(rotaId, classe, cancellationToken);
 
         return new LiderRotaResponse(
             RotaId: rota.Id,

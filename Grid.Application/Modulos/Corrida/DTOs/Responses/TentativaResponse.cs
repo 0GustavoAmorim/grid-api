@@ -1,3 +1,4 @@
+using Grid.Domain.Modulos.AuthGaragem.Enums;
 using Grid.Domain.Modulos.Corrida.Enums;
 
 namespace Grid.Application.Modulos.Corrida.DTOs.Responses;
@@ -17,4 +18,6 @@ public sealed record TentativaResponse(
     double? ZeroACemSegundos,
     double DistanciaPercorridaMetros,
     int QuantidadePontos,
-    DateTimeOffset CriadoEm);
+    DateTimeOffset CriadoEm,
+    Guid? CarroId = null,
+    ClasseCarro? ClasseCarro = null);

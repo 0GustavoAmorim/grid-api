@@ -16,6 +16,7 @@ public class AppDbContext : DbContext
 
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Piloto> Pilotos => Set<Piloto>();
+    public DbSet<Carro> Carros => Set<Carro>();
     public DbSet<TokenAtualizacao> TokensAtualizacao => Set<TokenAtualizacao>();
     public DbSet<Rota> Rotas => Set<Rota>();
     public DbSet<TentativaRota> TentativasRota => Set<TentativaRota>();

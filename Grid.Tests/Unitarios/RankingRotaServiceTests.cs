@@ -1,6 +1,7 @@
 using Grid.Application.Comum.Excecoes;
 using Grid.Application.Modulos.Corrida.Servicos;
 using Grid.Domain.Comum.Projecoes;
+using Grid.Domain.Modulos.AuthGaragem.Enums;
 using Grid.Domain.Modulos.Corrida.Projecoes;
 using Grid.Domain.Modulos.Corrida.Repositorios;
 using Grid.Domain.Modulos.Localizacao.Entidades;
@@ -32,7 +33,7 @@ public sealed class RankingRotaServiceTests
             new RotaRepositoryFalso(rota),
             new RankingRotaRepositoryFalso(itens, totalItens: 3));
 
-        var resultado = await service.ObterRankingAsync(rotaId, pagina: 1, tamanhoPagina: 2, CancellationToken.None);
+        var resultado = await service.ObterRankingAsync(rotaId, pagina: 1, tamanhoPagina: 2, classe: null, CancellationToken.None);
 
         Assert.Equal(1, resultado.Pagina);
         Assert.Equal(2, resultado.TamanhoPagina);
@@ -54,7 +55,7 @@ public sealed class RankingRotaServiceTests
             new RankingRotaRepositoryFalso([], 0));
 
         var ex = await Assert.ThrowsAsync<RegraNegocioException>(
-            () => service.ObterRankingAsync(Guid.NewGuid(), paginaInvalida, 20, CancellationToken.None));
+            () => service.ObterRankingAsync(Guid.NewGuid(), paginaInvalida, 20, null, CancellationToken.None));
 
         Assert.Equal("RANKING.PAGINA_INVALIDA", ex.Codigo);
     }
@@ -69,7 +70,7 @@ public sealed class RankingRotaServiceTests
             new RankingRotaRepositoryFalso([], 0));
 
         var ex = await Assert.ThrowsAsync<RegraNegocioException>(
-            () => service.ObterRankingAsync(Guid.NewGuid(), 1, tamanhoInvalido, CancellationToken.None));
+            () => service.ObterRankingAsync(Guid.NewGuid(), 1, tamanhoInvalido, null, CancellationToken.None));
 
         Assert.Equal("RANKING.TAMANHO_PAGINA_INVALIDO", ex.Codigo);
     }
@@ -83,14 +84,14 @@ public sealed class RankingRotaServiceTests
             new RankingRotaRepositoryFalso([], 0));
 
         await Assert.ThrowsAsync<RecursoNaoEncontradoException>(
-            () => serviceInexistente.ObterRankingAsync(rotaId, 1, 20, CancellationToken.None));
+            () => serviceInexistente.ObterRankingAsync(rotaId, 1, 20, null, CancellationToken.None));
 
         var servicePrivada = new RankingRotaService(
             new RotaRepositoryFalso(CriarRota(rotaId, publica: false)),
             new RankingRotaRepositoryFalso([], 0));
 
         await Assert.ThrowsAsync<RecursoNaoEncontradoException>(
-            () => servicePrivada.ObterRankingAsync(rotaId, 1, 20, CancellationToken.None));
+            () => servicePrivada.ObterRankingAsync(rotaId, 1, 20, null, CancellationToken.None));
     }
 
     [Fact]
@@ -104,7 +105,7 @@ public sealed class RankingRotaServiceTests
             new RotaRepositoryFalso(rota),
             new RankingRotaRepositoryFalso([lider], totalItens: 1));
 
-        var resposta = await service.ObterLiderAsync(rotaId, CancellationToken.None);
+        var resposta = await service.ObterLiderAsync(rotaId, classe: null, CancellationToken.None);
 
         Assert.Equal(rotaId, resposta.RotaId);
         Assert.Equal(rota.Nome, resposta.NomeRota);
@@ -124,7 +125,7 @@ public sealed class RankingRotaServiceTests
             new RotaRepositoryFalso(rota),
             new RankingRotaRepositoryFalso([], totalItens: 0));
 
-        var resposta = await service.ObterLiderAsync(rotaId, CancellationToken.None);
+        var resposta = await service.ObterLiderAsync(rotaId, classe: null, CancellationToken.None);
 
         Assert.Equal(rotaId, resposta.RotaId);
         Assert.Equal(rota.Nome, resposta.NomeRota);
@@ -140,7 +141,7 @@ public sealed class RankingRotaServiceTests
             new RankingRotaRepositoryFalso([], 0));
 
         await Assert.ThrowsAsync<RecursoNaoEncontradoException>(
-            () => service.ObterLiderAsync(Guid.NewGuid(), CancellationToken.None));
+            () => service.ObterLiderAsync(Guid.NewGuid(), classe: null, CancellationToken.None));
     }
 
     private static ItemRankingRotaLeitura CriarItemRanking(int posicao, TimeSpan tempo)
@@ -153,7 +154,9 @@ public sealed class RankingRotaServiceTests
             VelocidadeMediaKmh: 110.0,
             VelocidadeMaximaKmh: 170.0,
             ZeroACemSegundos: 5.1,
-            RegistradaEm: DateTimeOffset.UtcNow);
+            RegistradaEm: DateTimeOffset.UtcNow,
+            ClasseCarro: ClasseCarro.B,
+            ModeloCarro: "Honda Civic Si");
 
     private static Rota CriarRota(Guid id, bool publica)
     {
@@ -209,10 +212,14 @@ public sealed class RankingRotaServiceTests
             Guid rotaId,
             int pagina,
             int tamanhoPagina,
+            ClasseCarro? classe,
             CancellationToken cancellationToken)
             => Task.FromResult(new ResultadoPaginado<ItemRankingRotaLeitura>(_itens, pagina, tamanhoPagina, _totalItens));
 
-        public Task<ItemRankingRotaLeitura?> ObterLiderAsync(Guid rotaId, CancellationToken cancellationToken)
+        public Task<ItemRankingRotaLeitura?> ObterLiderAsync(
+            Guid rotaId,
+            ClasseCarro? classe,
+            CancellationToken cancellationToken)
             => Task.FromResult(_itens.FirstOrDefault());
     }
 }

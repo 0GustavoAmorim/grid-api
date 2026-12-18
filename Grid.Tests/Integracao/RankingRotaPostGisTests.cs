@@ -58,7 +58,7 @@ public sealed class RankingRotaPostGisTests : IAsyncLifetime
         await using var contextoLeitura = new AppDbContext(opcoes);
         var repositorio = new RankingRotaRepository(contextoLeitura);
 
-        var pagina1 = await repositorio.ObterRankingAsync(IdInterlagos, pagina: 1, tamanhoPagina: 2, CancellationToken.None);
+        var pagina1 = await repositorio.ObterRankingAsync(IdInterlagos, pagina: 1, tamanhoPagina: 2, classe: null, CancellationToken.None);
         Assert.Equal(3, pagina1.TotalItens);
         Assert.Equal(2, pagina1.Itens.Count);
         Assert.Equal(1, pagina1.Itens[0].Posicao);
@@ -66,22 +66,22 @@ public sealed class RankingRotaPostGisTests : IAsyncLifetime
         Assert.Equal(2, pagina1.Itens[1].Posicao);
         Assert.Equal(TimeSpan.FromSeconds(42), pagina1.Itens[1].TempoTotal);
 
-        var pagina2 = await repositorio.ObterRankingAsync(IdInterlagos, pagina: 2, tamanhoPagina: 2, CancellationToken.None);
+        var pagina2 = await repositorio.ObterRankingAsync(IdInterlagos, pagina: 2, tamanhoPagina: 2, classe: null, CancellationToken.None);
         Assert.Equal(3, pagina2.TotalItens);
         var terceiro = Assert.Single(pagina2.Itens);
         Assert.Equal(3, terceiro.Posicao);
         Assert.Equal(TimeSpan.FromSeconds(45), terceiro.TempoTotal);
 
-        var lider = await repositorio.ObterLiderAsync(IdInterlagos, CancellationToken.None);
+        var lider = await repositorio.ObterLiderAsync(IdInterlagos, classe: null, CancellationToken.None);
         Assert.NotNull(lider);
         Assert.Equal(1, lider.Posicao);
         Assert.Equal(TimeSpan.FromSeconds(38), lider.TempoTotal);
 
-        var rankingVazio = await repositorio.ObterRankingAsync(IdCuritiba, pagina: 1, tamanhoPagina: 20, CancellationToken.None);
+        var rankingVazio = await repositorio.ObterRankingAsync(IdCuritiba, pagina: 1, tamanhoPagina: 20, classe: null, CancellationToken.None);
         Assert.Equal(0, rankingVazio.TotalItens);
         Assert.Empty(rankingVazio.Itens);
 
-        var liderVazio = await repositorio.ObterLiderAsync(IdCuritiba, CancellationToken.None);
+        var liderVazio = await repositorio.ObterLiderAsync(IdCuritiba, classe: null, CancellationToken.None);
         Assert.Null(liderVazio);
     }
 
