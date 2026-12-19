@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Grid.Application.Modulos.AuthGaragem.Constantes;
 using Grid.Application.Modulos.AuthGaragem.DTOs.Requests;
 using Grid.Application.Modulos.AuthGaragem.DTOs.Responses;
@@ -24,6 +26,10 @@ public sealed class MelhoresTentativasPilotoPostGisTests : IAsyncLifetime
 {
     private const string ChaveJwtTeste = "chave-teste-integracao-grid-api-com-mais-de-32-bytes-2026";
     private static readonly Guid IdInterlagos = Guid.Parse("11111111-1111-4111-8111-111111111101");
+    private static readonly JsonSerializerOptions OpcoesJson = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
 
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgis/postgis:16-3.4")
         .WithDatabase("grid_integracao_melhores_tentativas_testes")
@@ -155,7 +161,7 @@ public sealed class MelhoresTentativasPilotoPostGisTests : IAsyncLifetime
         var respGeral = await client.GetAsync($"/api/v1/rotas/{IdInterlagos}/minhas-melhores-tentativas");
         Assert.Equal(HttpStatusCode.OK, respGeral.StatusCode);
 
-        var geral = await respGeral.Content.ReadFromJsonAsync<MinhasMelhoresTentativasResponse>();
+        var geral = await respGeral.Content.ReadFromJsonAsync<MinhasMelhoresTentativasResponse>(OpcoesJson);
         Assert.NotNull(geral);
         Assert.False(geral.EhLiderAtual);
         Assert.Equal(35.0, geral.TempoLiderSegundos);
@@ -169,7 +175,7 @@ public sealed class MelhoresTentativasPilotoPostGisTests : IAsyncLifetime
         var respClasseB = await client.GetAsync($"/api/v1/rotas/{IdInterlagos}/minhas-melhores-tentativas?classe=B");
         Assert.Equal(HttpStatusCode.OK, respClasseB.StatusCode);
 
-        var classeB = await respClasseB.Content.ReadFromJsonAsync<MinhasMelhoresTentativasResponse>();
+        var classeB = await respClasseB.Content.ReadFromJsonAsync<MinhasMelhoresTentativasResponse>(OpcoesJson);
         Assert.NotNull(classeB);
         Assert.Equal(ClasseCarro.B, classeB.ClasseFiltro);
         Assert.True(classeB.EhLiderAtual);
