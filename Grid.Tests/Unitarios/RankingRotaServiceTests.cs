@@ -190,6 +190,7 @@ public sealed class RankingRotaServiceTests
         public Task<ResultadoPaginado<RotaResumoLeitura>> ListarPublicasAsync(
             int pagina,
             int tamanhoPagina,
+            FiltroRotasProximas? filtroProximidade,
             CancellationToken cancellationToken)
             => Task.FromResult(new ResultadoPaginado<RotaResumoLeitura>([], pagina, tamanhoPagina, 0));
 
