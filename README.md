@@ -101,3 +101,4 @@ feat/* | fix/* | chore/* | refactor/*
 ## Próximos Passos / Roadmap
 
 - **Filtro por proximidade geográfica em `GET /api/v1/rotas`:** adicionar suporte a `?latitude=...&longitude=...&raioKm=...` utilizando `ST_DWithin` em `ponto_largada` com o índice espacial `GIST` existente.
+- **Catálogo próprio de veículos (`GET /api/v1/catalogo/marcas`, `/modelos`, `/anos`):** internalizar a base de marcas, modelos e anos no PostgreSQL + cache em Redis (sincronizada periodicamente via job/seed), eliminando a dependência do `grid-mobile` em APIs comunitárias de terceiros (FIPE) e garantindo SLA, controle de validação no cadastro de carros e zero risco de rate limit externo.

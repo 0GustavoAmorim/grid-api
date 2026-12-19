@@ -46,7 +46,7 @@ public sealed class RotasPostGisTests : IAsyncLifetime
         await using var contextoLeitura = new AppDbContext(opcoes);
         var repositorio = new RotaRepository(contextoLeitura);
 
-        var resultado = await repositorio.ListarPublicasAsync(1, 20, CancellationToken.None);
+        var resultado = await repositorio.ListarPublicasAsync(1, 20, null, CancellationToken.None);
 
         Assert.Equal(1, resultado.Pagina);
         Assert.Equal(20, resultado.TamanhoPagina);
@@ -70,7 +70,7 @@ public sealed class RotasPostGisTests : IAsyncLifetime
             Assert.Equal(SridWgs84, rota.PontoChegada.SRID);
         }
 
-        var pagina1 = await repositorio.ListarPublicasAsync(1, 2, CancellationToken.None);
+        var pagina1 = await repositorio.ListarPublicasAsync(1, 2, null, CancellationToken.None);
         Assert.Equal(4, pagina1.TotalItens);
         Assert.Equal(2, pagina1.Itens.Count);
         Assert.Equal(
@@ -80,7 +80,7 @@ public sealed class RotasPostGisTests : IAsyncLifetime
             ],
             pagina1.Itens.Select(r => r.Nome).ToArray());
 
-        var pagina2 = await repositorio.ListarPublicasAsync(2, 2, CancellationToken.None);
+        var pagina2 = await repositorio.ListarPublicasAsync(2, 2, null, CancellationToken.None);
         Assert.Equal(4, pagina2.TotalItens);
         Assert.Equal(2, pagina2.Itens.Count);
         Assert.Equal(

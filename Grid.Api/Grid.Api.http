@@ -84,6 +84,10 @@ Accept: application/json
 GET {{baseUrl}}/api/v1/rotas?pagina=0
 Accept: application/json
 
+### Listar rotas próximas por raio escolhido pelo usuário (25 km ao redor de Interlagos)
+GET {{baseUrl}}/api/v1/rotas?latitude=-23.7036&longitude=-46.6997&raioKm=25
+Accept: application/json
+
 ### Obter detalhes de rota existente (seed inicial)
 GET {{baseUrl}}/api/v1/rotas/11111111-1111-4111-8111-111111111101
 Accept: application/json

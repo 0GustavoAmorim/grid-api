@@ -11,6 +11,7 @@ using Grid.Application.Modulos.AuthGaragem.Servicos;
 using Grid.Application.Modulos.Corrida.Interfaces;
 using Grid.Application.Modulos.Corrida.Servicos;
 using Grid.Application.Modulos.Corrida.Servicos.AntiTrapaca;
+using Grid.Application.Modulos.Localizacao.Configuracoes;
 using Grid.Application.Modulos.Localizacao.Interfaces;
 using Grid.Application.Modulos.Localizacao.Servicos;
 using Grid.Domain.Modulos.AuthGaragem.Repositorios;
@@ -33,6 +34,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 var secaoJwt = builder.Configuration.GetSection(JwtOpcoes.Secao);
 builder.Services.Configure<JwtOpcoes>(secaoJwt);
+builder.Services.Configure<RotasOpcoes>(builder.Configuration.GetSection(RotasOpcoes.Secao));
 
 var jwtOpcoes = secaoJwt.Get<JwtOpcoes>() ?? new JwtOpcoes();
 if (string.IsNullOrWhiteSpace(jwtOpcoes.ChaveAssinatura)

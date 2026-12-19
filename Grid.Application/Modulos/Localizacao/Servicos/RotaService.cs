@@ -1,9 +1,12 @@
 using Grid.Application.Comum.DTOs.Responses;
 using Grid.Application.Comum.Excecoes;
+using Grid.Application.Modulos.Localizacao.Configuracoes;
 using Grid.Application.Modulos.Localizacao.DTOs.Responses;
 using Grid.Application.Modulos.Localizacao.Interfaces;
 using Grid.Application.Modulos.Localizacao.Mappers;
+using Grid.Domain.Modulos.Localizacao.Projecoes;
 using Grid.Domain.Modulos.Localizacao.Repositorios;
+using Microsoft.Extensions.Options;
 
 namespace Grid.Application.Modulos.Localizacao.Servicos;
 
@@ -11,16 +14,23 @@ namespace Grid.Application.Modulos.Localizacao.Servicos;
 public sealed class RotaService : IRotaService
 {
     private readonly IRotaRepository _rotaRepository;
+    private readonly RotasOpcoes _opcoes;
 
-    public RotaService(IRotaRepository rotaRepository)
+    public RotaService(
+        IRotaRepository rotaRepository,
+        IOptions<RotasOpcoes> opcoes)
     {
         _rotaRepository = rotaRepository;
+        _opcoes = opcoes.Value;
     }
 
     /// <inheritdoc />
     public async Task<ListaPaginadaResponse<RotaResumoResponse>> ListarPublicasAsync(
         int pagina,
         int tamanhoPagina,
+        double? latitude,
+        double? longitude,
+        double? raioKm,
         CancellationToken cancellationToken)
     {
         if (pagina < 1)
@@ -37,7 +47,13 @@ public sealed class RotaService : IRotaService
                 "O tamanho da página deve estar entre 1 e 50 itens.");
         }
 
-        var resultado = await _rotaRepository.ListarPublicasAsync(pagina, tamanhoPagina, cancellationToken);
+        var filtroProximidade = CriarFiltroProximidade(latitude, longitude, raioKm);
+
+        var resultado = await _rotaRepository.ListarPublicasAsync(
+            pagina,
+            tamanhoPagina,
+            filtroProximidade,
+            cancellationToken);
         var itens = resultado.Itens
             .Select(rota => rota.ParaResumo())
             .ToArray();
@@ -67,5 +83,50 @@ public sealed class RotaService : IRotaService
         }
 
         return rota.ParaDetalhe();
+    }
+
+    private FiltroRotasProximas? CriarFiltroProximidade(double? latitude, double? longitude, double? raioKm)
+    {
+        if (!latitude.HasValue && !longitude.HasValue && !raioKm.HasValue)
+            return null;
+
+        if (!latitude.HasValue || !longitude.HasValue)
+        {
+            throw new RegraNegocioException(
+                "ROTA.COORDENADAS_INCOMPLETAS",
+                "Informe latitude e longitude para buscar rotas próximas.");
+        }
+
+        if (!double.IsFinite(latitude.Value) || latitude.Value is < -90 or > 90)
+        {
+            throw new RegraNegocioException(
+                "ROTA.LATITUDE_INVALIDA",
+                "A latitude deve estar entre -90 e 90 graus.");
+        }
+
+        if (!double.IsFinite(longitude.Value) || longitude.Value is < -180 or > 180)
+        {
+            throw new RegraNegocioException(
+                "ROTA.LONGITUDE_INVALIDA",
+                "A longitude deve estar entre -180 e 180 graus.");
+        }
+
+        if (!raioKm.HasValue)
+        {
+            throw new RegraNegocioException(
+                "ROTA.RAIO_OBRIGATORIO",
+                "Informe o raio de busca em quilômetros para localizar rotas próximas.");
+        }
+
+        if (!double.IsFinite(raioKm.Value)
+            || raioKm.Value < _opcoes.RaioMinimoBuscaKm
+            || raioKm.Value > _opcoes.RaioMaximoBuscaKm)
+        {
+            throw new RegraNegocioException(
+                "ROTA.RAIO_FORA_DO_LIMITE",
+                $"O raio de busca deve estar entre {_opcoes.RaioMinimoBuscaKm} km e {_opcoes.RaioMaximoBuscaKm} km.");
+        }
+
+        return new FiltroRotasProximas(latitude.Value, longitude.Value, raioKm.Value * 1000.0);
     }
 }
