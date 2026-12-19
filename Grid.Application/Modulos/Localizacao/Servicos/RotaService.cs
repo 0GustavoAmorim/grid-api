@@ -37,7 +37,11 @@ public sealed class RotaService : IRotaService
                 "O tamanho da página deve estar entre 1 e 50 itens.");
         }
 
-        var resultado = await _rotaRepository.ListarPublicasAsync(pagina, tamanhoPagina, cancellationToken);
+        var resultado = await _rotaRepository.ListarPublicasAsync(
+            pagina,
+            tamanhoPagina,
+            filtroProximidade: null,
+            cancellationToken);
         var itens = resultado.Itens
             .Select(rota => rota.ParaResumo())
             .ToArray();

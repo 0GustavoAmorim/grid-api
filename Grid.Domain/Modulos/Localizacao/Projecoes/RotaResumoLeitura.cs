@@ -14,4 +14,5 @@ public sealed record RotaResumoLeitura(
     bool Oficial,
     string? Cidade,
     string? Estado,
-    DateTimeOffset CriadoEm);
+    DateTimeOffset CriadoEm,
+    double? DistanciaAteLargadaMetros = null);
