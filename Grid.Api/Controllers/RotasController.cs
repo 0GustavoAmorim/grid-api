@@ -8,7 +8,7 @@ namespace Grid.Api.Controllers;
 
 /// <summary>Endpoints de consulta de rotas cronometradas públicas.</summary>
 [ApiController]
-[AllowAnonymous]
+[Authorize]
 [Route("api/v1/rotas")]
 public sealed class RotasController : ControllerBase
 {
@@ -22,6 +22,7 @@ public sealed class RotasController : ControllerBase
     /// <summary>Lista as rotas públicas disponíveis de forma paginada, com filtro opcional por proximidade geográfica.</summary>
     [HttpGet]
     [ProducesResponseType<ListaPaginadaResponse<RotaResumoResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<ListaPaginadaResponse<RotaResumoResponse>>> ListarPublicasAsync(
         [FromQuery] int pagina = 1,
@@ -44,6 +45,7 @@ public sealed class RotasController : ControllerBase
     /// <summary>Obtém os detalhes completos de uma rota pública pelo seu identificador.</summary>
     [HttpGet("{id:guid}")]
     [ProducesResponseType<RotaDetalheResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<RotaDetalheResponse>> ObterPorIdAsync(
         Guid id,

@@ -9,6 +9,7 @@ namespace Grid.Api.Controllers;
 
 /// <summary>Endpoints de consulta de ranking, líder (recordista) e melhores tentativas do piloto em rotas cronometradas.</summary>
 [ApiController]
+[Authorize]
 [Route("api/v1/rotas/{rotaId:guid}")]
 public sealed class RankingRotaController : ControllerBase
 {
@@ -21,8 +22,8 @@ public sealed class RankingRotaController : ControllerBase
 
     /// <summary>Obtém o ranking paginado com o melhor tempo verificado de cada piloto na rota.</summary>
     [HttpGet("ranking")]
-    [AllowAnonymous]
     [ProducesResponseType<ListaPaginadaResponse<ItemRankingRotaResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<ListaPaginadaResponse<ItemRankingRotaResponse>>> ObterRankingAsync(
@@ -38,8 +39,8 @@ public sealed class RankingRotaController : ControllerBase
 
     /// <summary>Obtém o líder atual (melhor tempo verificado) da rota.</summary>
     [HttpGet("lider")]
-    [AllowAnonymous]
     [ProducesResponseType<LiderRotaResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<LiderRotaResponse>> ObterLiderAsync(
         Guid rotaId,
@@ -51,7 +52,6 @@ public sealed class RankingRotaController : ControllerBase
     }
 
     /// <summary>Obtém as top 3 melhores tentativas verificadas do piloto autenticado e o delta para o líder.</summary>
-    [Authorize]
     [HttpGet("minhas-melhores-tentativas")]
     [ProducesResponseType<MinhasMelhoresTentativasResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
