@@ -49,10 +49,11 @@ public sealed class RotaService : IRotaService
 
         var filtroProximidade = CriarFiltroProximidade(latitude, longitude, raioKm);
 
-        var resultado = await _rotaRepository.ListarPublicasAsync(
+        var resultado = await _rotaRepository.ListarVisiveisAsync(
             pagina,
             tamanhoPagina,
             filtroProximidade,
+            pilotoId: null,
             cancellationToken);
         var itens = resultado.Itens
             .Select(rota => rota.ParaResumo())
