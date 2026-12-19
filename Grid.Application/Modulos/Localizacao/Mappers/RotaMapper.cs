@@ -27,7 +27,9 @@ public static class RotaMapper
             CriadoEm: rota.CriadoEm,
             DistanciaAteLargadaMetros: rota.DistanciaAteLargadaMetros.HasValue
                 ? Math.Round(rota.DistanciaAteLargadaMetros.Value, 2)
-                : null);
+                : null,
+            Publica: rota.Publica,
+            CriadoPorPilotoId: rota.CriadoPorPilotoId);
     }
 
     /// <summary>Converte uma entidade <see cref="Rota"/> para <see cref="RotaDetalheResponse"/>.</summary>
@@ -55,7 +57,9 @@ public static class RotaMapper
             Oficial: rota.Oficial,
             Cidade: rota.Cidade,
             Estado: rota.Estado,
-            CriadoEm: rota.CriadoEm);
+            CriadoEm: rota.CriadoEm,
+            Publica: rota.Publica,
+            CriadoPorPilotoId: rota.CriadoPorPilotoId);
     }
 
     /// <summary>Converte um <see cref="Point"/> do NetTopologySuite para <see cref="CoordenadaResponse"/>.</summary>

@@ -17,4 +17,6 @@ public sealed record RotaDetalheResponse(
     bool Oficial,
     string? Cidade,
     string? Estado,
-    DateTimeOffset CriadoEm);
+    DateTimeOffset CriadoEm,
+    bool Publica = true,
+    Guid? CriadoPorPilotoId = null);

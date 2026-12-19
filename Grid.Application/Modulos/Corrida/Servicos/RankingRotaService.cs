@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Grid.Application.Comum.DTOs.Responses;
 using Grid.Application.Comum.Excecoes;
 using Grid.Application.Comum.Interfaces;
@@ -50,7 +51,7 @@ public sealed class RankingRotaService : IRankingRotaService
         }
 
         var rota = await _rotaRepository.ObterPorIdAsync(rotaId, cancellationToken);
-        if (rota is null || !rota.Publica)
+        if (!EhRotaVisivel(rota))
         {
             throw new RecursoNaoEncontradoException($"Rota '{rotaId}' não encontrada.");
         }
@@ -87,7 +88,7 @@ public sealed class RankingRotaService : IRankingRotaService
         CancellationToken cancellationToken)
     {
         var rota = await _rotaRepository.ObterPorIdAsync(rotaId, cancellationToken);
-        if (rota is null || !rota.Publica)
+        if (!EhRotaVisivel(rota))
         {
             throw new RecursoNaoEncontradoException($"Rota '{rotaId}' não encontrada.");
         }
@@ -113,7 +114,7 @@ public sealed class RankingRotaService : IRankingRotaService
         }
 
         var rota = await _rotaRepository.ObterPorIdAsync(rotaId, cancellationToken);
-        if (rota is null || !rota.Publica)
+        if (!EhRotaVisivel(rota))
         {
             throw new RecursoNaoEncontradoException($"Rota '{rotaId}' não encontrada.");
         }
@@ -145,7 +146,7 @@ public sealed class RankingRotaService : IRankingRotaService
         }
 
         return new MinhasMelhoresTentativasResponse(
-            RotaId: rota.Id,
+            RotaId: rota!.Id,
             NomeRota: rota.Nome,
             ClasseFiltro: classe,
             TempoLiderSegundos: tempoLiderSegundos,
@@ -154,5 +155,11 @@ public sealed class RankingRotaService : IRankingRotaService
             MelhoresTentativas: melhores
                 .Select(m => m.ParaMelhorTentativaResponse())
                 .ToArray());
+    }
+
+    private bool EhRotaVisivel([NotNullWhen(true)] Grid.Domain.Modulos.Localizacao.Entidades.Rota? rota)
+    {
+        return rota is not null
+            && (rota.Publica || (_usuarioAtual.EstaAutenticado && rota.CriadoPorPilotoId == _usuarioAtual.PilotoId));
     }
 }

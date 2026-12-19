@@ -85,7 +85,7 @@ public sealed class TentativaService : ITentativaService
 
         var rota = await _rotaRepository.ObterPorIdAsync(rotaId, cancellationToken);
 
-        if (rota is null || !rota.Publica)
+        if (rota is null || (!rota.Publica && rota.CriadoPorPilotoId != _usuarioAtual.PilotoId))
         {
             throw new RecursoNaoEncontradoException($"Rota '{rotaId}' não encontrada.");
         }

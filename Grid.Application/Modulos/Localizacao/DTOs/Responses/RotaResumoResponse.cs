@@ -13,4 +13,6 @@ public sealed record RotaResumoResponse(
     string? Cidade,
     string? Estado,
     DateTimeOffset CriadoEm,
-    double? DistanciaAteLargadaMetros = null);
+    double? DistanciaAteLargadaMetros = null,
+    bool Publica = true,
+    Guid? CriadoPorPilotoId = null);
