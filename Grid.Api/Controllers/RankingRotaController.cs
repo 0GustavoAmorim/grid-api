@@ -7,9 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Grid.Api.Controllers;
 
-/// <summary>Endpoints de consulta de ranking e líder (recordista) de rotas cronometradas.</summary>
+/// <summary>Endpoints de consulta de ranking, líder (recordista) e melhores tentativas do piloto em rotas cronometradas.</summary>
 [ApiController]
-[AllowAnonymous]
+[Authorize]
 [Route("api/v1/rotas/{rotaId:guid}")]
 public sealed class RankingRotaController : ControllerBase
 {
@@ -23,6 +23,7 @@ public sealed class RankingRotaController : ControllerBase
     /// <summary>Obtém o ranking paginado com o melhor tempo verificado de cada piloto na rota.</summary>
     [HttpGet("ranking")]
     [ProducesResponseType<ListaPaginadaResponse<ItemRankingRotaResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<ListaPaginadaResponse<ItemRankingRotaResponse>>> ObterRankingAsync(
@@ -39,6 +40,7 @@ public sealed class RankingRotaController : ControllerBase
     /// <summary>Obtém o líder atual (melhor tempo verificado) da rota.</summary>
     [HttpGet("lider")]
     [ProducesResponseType<LiderRotaResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<LiderRotaResponse>> ObterLiderAsync(
         Guid rotaId,
@@ -47,5 +49,19 @@ public sealed class RankingRotaController : ControllerBase
     {
         var lider = await _rankingRotaService.ObterLiderAsync(rotaId, classe, cancellationToken);
         return Ok(lider);
+    }
+
+    /// <summary>Obtém as top 3 melhores tentativas verificadas do piloto autenticado e o delta para o líder.</summary>
+    [HttpGet("minhas-melhores-tentativas")]
+    [ProducesResponseType<MinhasMelhoresTentativasResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<MinhasMelhoresTentativasResponse>> ObterMinhasMelhoresTentativasAsync(
+        Guid rotaId,
+        [FromQuery] ClasseCarro? classe = null,
+        CancellationToken cancellationToken = default)
+    {
+        var resposta = await _rankingRotaService.ObterMinhasMelhoresTentativasAsync(rotaId, classe, cancellationToken);
+        return Ok(resposta);
     }
 }

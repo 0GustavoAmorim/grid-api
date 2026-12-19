@@ -10,6 +10,7 @@ namespace Grid.Api.Controllers;
 
 /// <summary>Endpoints da garagem virtual do piloto e simulador de classe competitiva.</summary>
 [ApiController]
+[Authorize]
 [Route("api/v1/garagem")]
 public sealed class GaragemController : ControllerBase
 {
@@ -109,11 +110,11 @@ public sealed class GaragemController : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Simula a relação peso/potência e classe competitiva (D a S) sem necessidade de autenticação.</summary>
+    /// <summary>Simula a relação peso/potência e classe competitiva (D a S).</summary>
     [HttpPost("simular-classe")]
-    [AllowAnonymous]
     [ProducesResponseType<SimulacaoClasseCarroResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<SimulacaoClasseCarroResponse>> SimularClasseAsync(
         [FromBody] SimularClasseCarroRequest request,
         CancellationToken cancellationToken)

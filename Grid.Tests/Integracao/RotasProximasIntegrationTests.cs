@@ -1,6 +1,10 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Grid.Application.Comum.DTOs.Responses;
+using Grid.Application.Modulos.AuthGaragem.Constantes;
+using Grid.Application.Modulos.AuthGaragem.DTOs.Requests;
+using Grid.Application.Modulos.AuthGaragem.DTOs.Responses;
 using Grid.Application.Modulos.Localizacao.DTOs.Responses;
 using Grid.Infrastructure.Dados;
 using Grid.Infrastructure.Dados.Seeds;
@@ -58,6 +62,15 @@ public sealed class RotasProximasIntegrationTests : IAsyncLifetime
     public async Task GetRotasComProximidade_DeveFiltrarOrdenarPorDistanciaEValidarRaioMaximo()
     {
         var client = _factory!.CreateClient();
+
+        // Autenticação JWT obrigatória para endpoints de rotas
+        var respCadastro = await client.PostAsJsonAsync(
+            "/api/v1/auth/cadastrar",
+            new CadastrarRequest("rotas.proximas@grid.dev", "SenhaForte@2026", "RotasProx", null, null, true, TermoSegurancaConstantes.VersaoAtual));
+        Assert.Equal(HttpStatusCode.Created, respCadastro.StatusCode);
+        var auth = await respCadastro.Content.ReadFromJsonAsync<AuthResponse>();
+        Assert.NotNull(auth);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.TokenAcesso);
 
         // 1. Raio 10 km próximo a Interlagos -> apenas Interlagos (< 2000 m)
         var resp10Km = await client.GetAsync("/api/v1/rotas?latitude=-23.7036&longitude=-46.6997&raioKm=10");

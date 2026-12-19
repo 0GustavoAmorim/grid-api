@@ -20,4 +20,10 @@ public interface IRankingRotaService
         Guid rotaId,
         ClasseCarro? classe,
         CancellationToken cancellationToken);
+
+    /// <summary>Obtém as top 3 melhores tentativas verificadas do piloto autenticado e o delta para o líder.</summary>
+    Task<MinhasMelhoresTentativasResponse> ObterMinhasMelhoresTentativasAsync(
+        Guid rotaId,
+        ClasseCarro? classe,
+        CancellationToken cancellationToken);
 }

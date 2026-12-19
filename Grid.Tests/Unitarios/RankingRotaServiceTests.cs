@@ -1,4 +1,5 @@
 using Grid.Application.Comum.Excecoes;
+using Grid.Application.Comum.Interfaces;
 using Grid.Application.Modulos.Corrida.Servicos;
 using Grid.Domain.Comum.Projecoes;
 using Grid.Domain.Modulos.AuthGaragem.Enums;
@@ -29,7 +30,7 @@ public sealed class RankingRotaServiceTests
             CriarItemRanking(2, TimeSpan.FromSeconds(45))
         };
 
-        var service = new RankingRotaService(
+        var service = CriarService(
             new RotaRepositoryFalso(rota),
             new RankingRotaRepositoryFalso(itens, totalItens: 3));
 
@@ -50,7 +51,7 @@ public sealed class RankingRotaServiceTests
     [InlineData(-1)]
     public async Task ObterRankingAsync_DeveLancarRegraNegocioException_QuandoPaginaForInvalida(int paginaInvalida)
     {
-        var service = new RankingRotaService(
+        var service = CriarService(
             new RotaRepositoryFalso(null),
             new RankingRotaRepositoryFalso([], 0));
 
@@ -65,7 +66,7 @@ public sealed class RankingRotaServiceTests
     [InlineData(51)]
     public async Task ObterRankingAsync_DeveLancarRegraNegocioException_QuandoTamanhoPaginaForInvalido(int tamanhoInvalido)
     {
-        var service = new RankingRotaService(
+        var service = CriarService(
             new RotaRepositoryFalso(null),
             new RankingRotaRepositoryFalso([], 0));
 
@@ -79,14 +80,14 @@ public sealed class RankingRotaServiceTests
     public async Task ObterRankingAsync_DeveLancarRecursoNaoEncontradoException_QuandoRotaNaoExistirOuForPrivada()
     {
         var rotaId = Guid.NewGuid();
-        var serviceInexistente = new RankingRotaService(
+        var serviceInexistente = CriarService(
             new RotaRepositoryFalso(null),
             new RankingRotaRepositoryFalso([], 0));
 
         await Assert.ThrowsAsync<RecursoNaoEncontradoException>(
             () => serviceInexistente.ObterRankingAsync(rotaId, 1, 20, null, CancellationToken.None));
 
-        var servicePrivada = new RankingRotaService(
+        var servicePrivada = CriarService(
             new RotaRepositoryFalso(CriarRota(rotaId, publica: false)),
             new RankingRotaRepositoryFalso([], 0));
 
@@ -101,7 +102,7 @@ public sealed class RankingRotaServiceTests
         var rota = CriarRota(rotaId, publica: true);
         var lider = CriarItemRanking(1, TimeSpan.FromSeconds(38.5));
 
-        var service = new RankingRotaService(
+        var service = CriarService(
             new RotaRepositoryFalso(rota),
             new RankingRotaRepositoryFalso([lider], totalItens: 1));
 
@@ -121,7 +122,7 @@ public sealed class RankingRotaServiceTests
         var rotaId = Guid.Parse("11111111-1111-4111-8111-111111111101");
         var rota = CriarRota(rotaId, publica: true);
 
-        var service = new RankingRotaService(
+        var service = CriarService(
             new RotaRepositoryFalso(rota),
             new RankingRotaRepositoryFalso([], totalItens: 0));
 
@@ -136,7 +137,7 @@ public sealed class RankingRotaServiceTests
     [Fact]
     public async Task ObterLiderAsync_DeveLancarRecursoNaoEncontradoException_QuandoRotaNaoExistir()
     {
-        var service = new RankingRotaService(
+        var service = CriarService(
             new RotaRepositoryFalso(null),
             new RankingRotaRepositoryFalso([], 0));
 
@@ -144,16 +145,132 @@ public sealed class RankingRotaServiceTests
             () => service.ObterLiderAsync(Guid.NewGuid(), classe: null, CancellationToken.None));
     }
 
-    private static ItemRankingRotaLeitura CriarItemRanking(int posicao, TimeSpan tempo)
+    [Fact]
+    public async Task ObterMinhasMelhoresTentativasAsync_DeveRetornarTop3EDeltaParaLider_QuandoOutroPilotoForLider()
+    {
+        var rotaId = Guid.Parse("11111111-1111-4111-8111-111111111101");
+        var pilotoId = Guid.Parse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1");
+        var outroPilotoId = Guid.Parse("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2");
+        var rota = CriarRota(rotaId, publica: true);
+
+        var lider = CriarItemRanking(1, TimeSpan.FromSeconds(38.1234), outroPilotoId);
+        var melhores = new[]
+        {
+            CriarMelhorTentativa(1, TimeSpan.FromSeconds(40.4567)),
+            CriarMelhorTentativa(2, TimeSpan.FromSeconds(42.000)),
+            CriarMelhorTentativa(3, TimeSpan.FromSeconds(44.500))
+        };
+
+        var rankingRepo = new RankingRotaRepositoryFalso([lider], totalItens: 1, melhores);
+        var service = CriarService(new RotaRepositoryFalso(rota), rankingRepo, pilotoId);
+
+        var resposta = await service.ObterMinhasMelhoresTentativasAsync(rotaId, ClasseCarro.B, CancellationToken.None);
+
+        Assert.Equal(ClasseCarro.B, rankingRepo.UltimaClasseFiltro);
+        Assert.Equal(3, rankingRepo.UltimoLimite);
+        Assert.Equal(ClasseCarro.B, resposta.ClasseFiltro);
+        Assert.False(resposta.EhLiderAtual);
+        Assert.Equal(38.123, resposta.TempoLiderSegundos);
+        Assert.Equal(2.333, resposta.DeltaParaLiderSegundos);
+        Assert.Equal(3, resposta.MelhoresTentativas.Count);
+        Assert.Equal([1, 2, 3], resposta.MelhoresTentativas.Select(m => m.PosicaoPessoal).ToArray());
+    }
+
+    [Fact]
+    public async Task ObterMinhasMelhoresTentativasAsync_DeveRetornarEhLiderAtualTrueEDeltaZero_QuandoPilotoForOLider()
+    {
+        var rotaId = Guid.Parse("11111111-1111-4111-8111-111111111101");
+        var pilotoId = Guid.Parse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1");
+        var rota = CriarRota(rotaId, publica: true);
+
+        var lider = CriarItemRanking(1, TimeSpan.FromSeconds(38.0), pilotoId);
+        var melhores = new[] { CriarMelhorTentativa(1, TimeSpan.FromSeconds(38.0)) };
+
+        var service = CriarService(
+            new RotaRepositoryFalso(rota),
+            new RankingRotaRepositoryFalso([lider], totalItens: 1, melhores),
+            pilotoId);
+
+        var resposta = await service.ObterMinhasMelhoresTentativasAsync(rotaId, null, CancellationToken.None);
+
+        Assert.True(resposta.EhLiderAtual);
+        Assert.Equal(0.0, resposta.DeltaParaLiderSegundos);
+        Assert.Equal(38.0, resposta.TempoLiderSegundos);
+    }
+
+    [Fact]
+    public async Task ObterMinhasMelhoresTentativasAsync_DeveRetornarListaVaziaEDeltaNull_QuandoPilotoNaoTiverTentativasMasHouverLider()
+    {
+        var rotaId = Guid.Parse("11111111-1111-4111-8111-111111111101");
+        var pilotoId = Guid.Parse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1");
+        var outroPilotoId = Guid.Parse("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2");
+        var rota = CriarRota(rotaId, publica: true);
+        var lider = CriarItemRanking(1, TimeSpan.FromSeconds(38.0), outroPilotoId);
+
+        var service = CriarService(
+            new RotaRepositoryFalso(rota),
+            new RankingRotaRepositoryFalso([lider], totalItens: 1, []),
+            pilotoId);
+
+        var resposta = await service.ObterMinhasMelhoresTentativasAsync(rotaId, null, CancellationToken.None);
+
+        Assert.Empty(resposta.MelhoresTentativas);
+        Assert.Equal(38.0, resposta.TempoLiderSegundos);
+        Assert.Null(resposta.DeltaParaLiderSegundos);
+        Assert.False(resposta.EhLiderAtual);
+    }
+
+    [Fact]
+    public async Task ObterMinhasMelhoresTentativasAsync_DeveLancarRecursoNaoEncontrado_QuandoRotaNaoExistirOuForPrivada()
+    {
+        var rotaId = Guid.NewGuid();
+        var serviceInexistente = CriarService(
+            new RotaRepositoryFalso(null),
+            new RankingRotaRepositoryFalso([], 0));
+
+        await Assert.ThrowsAsync<RecursoNaoEncontradoException>(
+            () => serviceInexistente.ObterMinhasMelhoresTentativasAsync(rotaId, null, CancellationToken.None));
+
+        var servicePrivada = CriarService(
+            new RotaRepositoryFalso(CriarRota(rotaId, publica: false)),
+            new RankingRotaRepositoryFalso([], 0));
+
+        await Assert.ThrowsAsync<RecursoNaoEncontradoException>(
+            () => servicePrivada.ObterMinhasMelhoresTentativasAsync(rotaId, null, CancellationToken.None));
+    }
+
+    private static RankingRotaService CriarService(
+        IRotaRepository rotaRepository,
+        IRankingRotaRepository rankingRepository,
+        Guid? pilotoId = null,
+        bool estaAutenticado = true)
+        => new RankingRotaService(
+            rotaRepository,
+            rankingRepository,
+            new UsuarioAtualFalso(pilotoId ?? Guid.NewGuid(), estaAutenticado));
+
+    private static ItemRankingRotaLeitura CriarItemRanking(int posicao, TimeSpan tempo, Guid? pilotoId = null)
         => new ItemRankingRotaLeitura(
             Posicao: posicao,
             TentativaId: Guid.NewGuid(),
-            PilotoId: Guid.NewGuid(),
+            PilotoId: pilotoId ?? Guid.NewGuid(),
             ApelidoPiloto: null,
             TempoTotal: tempo,
             VelocidadeMediaKmh: 110.0,
             VelocidadeMaximaKmh: 170.0,
             ZeroACemSegundos: 5.1,
+            RegistradaEm: DateTimeOffset.UtcNow,
+            ClasseCarro: ClasseCarro.B,
+            ModeloCarro: "Honda Civic Si");
+
+    private static MelhorTentativaPilotoLeitura CriarMelhorTentativa(int posicaoPessoal, TimeSpan tempo)
+        => new MelhorTentativaPilotoLeitura(
+            PosicaoPessoal: posicaoPessoal,
+            TentativaId: Guid.NewGuid(),
+            TempoTotal: tempo,
+            VelocidadeMediaKmh: 108.0,
+            VelocidadeMaximaKmh: 168.0,
+            ZeroACemSegundos: 5.3,
             RegistradaEm: DateTimeOffset.UtcNow,
             ClasseCarro: ClasseCarro.B,
             ModeloCarro: "Honda Civic Si");
@@ -198,16 +315,36 @@ public sealed class RankingRotaServiceTests
             => Task.FromResult(_rota is not null && _rota.Id == id ? _rota : null);
     }
 
+    private sealed class UsuarioAtualFalso : IUsuarioAtual
+    {
+        public UsuarioAtualFalso(Guid pilotoId, bool estaAutenticado)
+        {
+            PilotoId = pilotoId;
+            EstaAutenticado = estaAutenticado;
+        }
+
+        public Guid PilotoId { get; }
+        public bool EstaAutenticado { get; }
+    }
+
     private sealed class RankingRotaRepositoryFalso : IRankingRotaRepository
     {
         private readonly IReadOnlyList<ItemRankingRotaLeitura> _itens;
         private readonly int _totalItens;
+        private readonly IReadOnlyList<MelhorTentativaPilotoLeitura> _melhoresPiloto;
 
-        public RankingRotaRepositoryFalso(IReadOnlyList<ItemRankingRotaLeitura> itens, int totalItens)
+        public RankingRotaRepositoryFalso(
+            IReadOnlyList<ItemRankingRotaLeitura> itens,
+            int totalItens,
+            IReadOnlyList<MelhorTentativaPilotoLeitura>? melhoresPiloto = null)
         {
             _itens = itens;
             _totalItens = totalItens;
+            _melhoresPiloto = melhoresPiloto ?? [];
         }
+
+        public ClasseCarro? UltimaClasseFiltro { get; private set; }
+        public int UltimoLimite { get; private set; }
 
         public Task<ResultadoPaginado<ItemRankingRotaLeitura>> ObterRankingAsync(
             Guid rotaId,
@@ -222,5 +359,17 @@ public sealed class RankingRotaServiceTests
             ClasseCarro? classe,
             CancellationToken cancellationToken)
             => Task.FromResult(_itens.FirstOrDefault());
+
+        public Task<IReadOnlyList<MelhorTentativaPilotoLeitura>> ObterMelhoresTentativasPilotoAsync(
+            Guid rotaId,
+            Guid pilotoId,
+            ClasseCarro? classe,
+            int limite,
+            CancellationToken cancellationToken)
+        {
+            UltimaClasseFiltro = classe;
+            UltimoLimite = limite;
+            return Task.FromResult(_melhoresPiloto);
+        }
     }
 }
