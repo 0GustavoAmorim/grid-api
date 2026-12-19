@@ -27,6 +27,24 @@ public static class RankingRotaMapper
             ModeloCarro: item.ModeloCarro);
     }
 
+    /// <summary>Converte um <see cref="MelhorTentativaPilotoLeitura"/> para <see cref="MelhorTentativaPilotoResponse"/>.</summary>
+    public static MelhorTentativaPilotoResponse ParaMelhorTentativaResponse(this MelhorTentativaPilotoLeitura leitura)
+    {
+        ArgumentNullException.ThrowIfNull(leitura);
+
+        return new MelhorTentativaPilotoResponse(
+            PosicaoPessoal: leitura.PosicaoPessoal,
+            TentativaId: leitura.TentativaId,
+            TempoTotalSegundos: Math.Round(leitura.TempoTotal.TotalSeconds, 3),
+            TempoTotalFormatado: FormatarTempo(leitura.TempoTotal),
+            VelocidadeMediaKmh: leitura.VelocidadeMediaKmh,
+            VelocidadeMaximaKmh: leitura.VelocidadeMaximaKmh,
+            ZeroACemSegundos: leitura.ZeroACemSegundos,
+            RegistradaEm: leitura.RegistradaEm,
+            ClasseCarro: leitura.ClasseCarro,
+            ModeloCarro: leitura.ModeloCarro);
+    }
+
     private static string FormatarTempo(TimeSpan tempo)
     {
         if (tempo.TotalHours >= 1.0)

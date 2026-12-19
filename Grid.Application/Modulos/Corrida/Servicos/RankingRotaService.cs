@@ -1,5 +1,6 @@
 using Grid.Application.Comum.DTOs.Responses;
 using Grid.Application.Comum.Excecoes;
+using Grid.Application.Comum.Interfaces;
 using Grid.Application.Modulos.Corrida.DTOs.Responses;
 using Grid.Application.Modulos.Corrida.Interfaces;
 using Grid.Application.Modulos.Corrida.Mappers;
@@ -14,13 +15,16 @@ public sealed class RankingRotaService : IRankingRotaService
 {
     private readonly IRotaRepository _rotaRepository;
     private readonly IRankingRotaRepository _rankingRotaRepository;
+    private readonly IUsuarioAtual _usuarioAtual;
 
     public RankingRotaService(
         IRotaRepository rotaRepository,
-        IRankingRotaRepository rankingRotaRepository)
+        IRankingRotaRepository rankingRotaRepository,
+        IUsuarioAtual usuarioAtual)
     {
         _rotaRepository = rotaRepository;
         _rankingRotaRepository = rankingRotaRepository;
+        _usuarioAtual = usuarioAtual;
     }
 
     /// <inheritdoc />
@@ -95,5 +99,60 @@ public sealed class RankingRotaService : IRankingRotaService
             NomeRota: rota.Nome,
             PossuiLider: lider is not null,
             Lider: lider?.ParaResponse());
+    }
+
+    /// <inheritdoc />
+    public async Task<MinhasMelhoresTentativasResponse> ObterMinhasMelhoresTentativasAsync(
+        Guid rotaId,
+        ClasseCarro? classe,
+        CancellationToken cancellationToken)
+    {
+        if (!_usuarioAtual.EstaAutenticado)
+        {
+            throw new UnauthorizedAccessException("Autenticação obrigatória.");
+        }
+
+        var rota = await _rotaRepository.ObterPorIdAsync(rotaId, cancellationToken);
+        if (rota is null || !rota.Publica)
+        {
+            throw new RecursoNaoEncontradoException($"Rota '{rotaId}' não encontrada.");
+        }
+
+        var pilotoId = _usuarioAtual.PilotoId;
+        var melhores = await _rankingRotaRepository.ObterMelhoresTentativasPilotoAsync(
+            rotaId,
+            pilotoId,
+            classe,
+            3,
+            cancellationToken);
+
+        var lider = await _rankingRotaRepository.ObterLiderAsync(rotaId, classe, cancellationToken);
+
+        double? tempoLiderSegundos = lider is not null
+            ? Math.Round(lider.TempoTotal.TotalSeconds, 3)
+            : null;
+
+        var ehLiderAtual = lider is not null
+            && melhores.Count > 0
+            && lider.PilotoId == pilotoId;
+
+        double? deltaParaLiderSegundos = null;
+        if (lider is not null && melhores.Count > 0)
+        {
+            deltaParaLiderSegundos = ehLiderAtual
+                ? 0.0
+                : Math.Round(Math.Max(0.0, (melhores[0].TempoTotal - lider.TempoTotal).TotalSeconds), 3);
+        }
+
+        return new MinhasMelhoresTentativasResponse(
+            RotaId: rota.Id,
+            NomeRota: rota.Nome,
+            ClasseFiltro: classe,
+            TempoLiderSegundos: tempoLiderSegundos,
+            DeltaParaLiderSegundos: deltaParaLiderSegundos,
+            EhLiderAtual: ehLiderAtual,
+            MelhoresTentativas: melhores
+                .Select(m => m.ParaMelhorTentativaResponse())
+                .ToArray());
     }
 }
