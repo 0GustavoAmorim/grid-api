@@ -20,4 +20,12 @@ public interface IRankingRotaRepository
         Guid rotaId,
         ClasseCarro? classe,
         CancellationToken cancellationToken);
+
+    /// <summary>Obtém as melhores tentativas verificadas de um piloto na rota informada, opcionalmente filtradas por classe.</summary>
+    Task<IReadOnlyList<MelhorTentativaPilotoLeitura>> ObterMelhoresTentativasPilotoAsync(
+        Guid rotaId,
+        Guid pilotoId,
+        ClasseCarro? classe,
+        int limite,
+        CancellationToken cancellationToken);
 }

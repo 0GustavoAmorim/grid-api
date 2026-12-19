@@ -178,12 +178,58 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
         return linha is null ? null : ParaProjecao(linha);
     }
 
+    public async Task<IReadOnlyList<MelhorTentativaPilotoLeitura>> ObterMelhoresTentativasPilotoAsync(
+        Guid rotaId,
+        Guid pilotoId,
+        ClasseCarro? classe,
+        int limite,
+        CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT
+                ROW_NUMBER() OVER (ORDER BY t.tempo_total ASC, t.criado_em ASC, t.id ASC)::int AS PosicaoPessoal,
+                t.id AS TentativaId,
+                t.tempo_total AS TempoTotal,
+                t.velocidade_media_kmh AS VelocidadeMediaKmh,
+                t.velocidade_maxima_kmh AS VelocidadeMaximaKmh,
+                t.zero_a_cem_segundos AS ZeroACemSegundos,
+                t.criado_em AS RegistradaEm,
+                t.classe_carro AS ClasseCarro,
+                CASE
+                    WHEN c.id IS NOT NULL THEN TRIM(c.marca || ' ' || c.modelo)
+                    ELSE NULL
+                END AS ModeloCarro
+            FROM tentativas_rota t
+            LEFT JOIN carros c ON c.id = t.carro_id
+            WHERE t.rota_id = @RotaId
+              AND t.piloto_id = @PilotoId
+              AND t.status = @StatusVerificada
+              AND (@ClasseCarro IS NULL OR t.classe_carro = @ClasseCarro)
+            ORDER BY t.tempo_total ASC, t.criado_em ASC, t.id ASC
+            LIMIT @Limite;
+            """;
+
+        var conexao = _dbContext.Database.GetDbConnection();
+        var transacao = _dbContext.Database.CurrentTransaction?.GetDbTransaction();
+        var comando = new CommandDefinition(
+            sql,
+            new
+            {
+                RotaId = rotaId,
+                PilotoId = pilotoId,
+                StatusVerificada = nameof(StatusTentativa.Verificada),
+                ClasseCarro = classe?.ToString(),
+                Limite = limite
+            },
+            transaction: transacao,
+            cancellationToken: cancellationToken);
+
+        var linhas = await conexao.QueryAsync<MelhorTentativaPilotoLinha>(comando);
+        return linhas.Select(ParaMelhorTentativaProjecao).ToArray();
+    }
+
     private static ItemRankingRotaLeitura ParaProjecao(ItemRankingRotaLinha linha)
     {
-        ClasseCarro? classeCarro = Enum.TryParse<ClasseCarro>(linha.ClasseCarro, ignoreCase: false, out var classeConvertida)
-            ? classeConvertida
-            : null;
-
         return new ItemRankingRotaLeitura(
             linha.Posicao,
             linha.TentativaId,
@@ -194,8 +240,29 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
             linha.VelocidadeMaximaKmh,
             linha.ZeroACemSegundos,
             new DateTimeOffset(DateTime.SpecifyKind(linha.RegistradaEm, DateTimeKind.Utc)),
-            classeCarro,
+            ConverterClasseCarro(linha.ClasseCarro),
             linha.ModeloCarro);
+    }
+
+    private static MelhorTentativaPilotoLeitura ParaMelhorTentativaProjecao(MelhorTentativaPilotoLinha linha)
+    {
+        return new MelhorTentativaPilotoLeitura(
+            linha.PosicaoPessoal,
+            linha.TentativaId,
+            linha.TempoTotal,
+            linha.VelocidadeMediaKmh,
+            linha.VelocidadeMaximaKmh,
+            linha.ZeroACemSegundos,
+            new DateTimeOffset(DateTime.SpecifyKind(linha.RegistradaEm, DateTimeKind.Utc)),
+            ConverterClasseCarro(linha.ClasseCarro),
+            linha.ModeloCarro);
+    }
+
+    private static ClasseCarro? ConverterClasseCarro(string? classeCarro)
+    {
+        return Enum.TryParse<ClasseCarro>(classeCarro, ignoreCase: false, out var classeConvertida)
+            ? classeConvertida
+            : null;
     }
 
     private sealed class ItemRankingRotaLinha
@@ -204,6 +271,19 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
         public Guid TentativaId { get; init; }
         public Guid PilotoId { get; init; }
         public string? ApelidoPiloto { get; init; }
+        public TimeSpan TempoTotal { get; init; }
+        public double VelocidadeMediaKmh { get; init; }
+        public double VelocidadeMaximaKmh { get; init; }
+        public double? ZeroACemSegundos { get; init; }
+        public DateTime RegistradaEm { get; init; }
+        public string? ClasseCarro { get; init; }
+        public string? ModeloCarro { get; init; }
+    }
+
+    private sealed class MelhorTentativaPilotoLinha
+    {
+        public int PosicaoPessoal { get; init; }
+        public Guid TentativaId { get; init; }
         public TimeSpan TempoTotal { get; init; }
         public double VelocidadeMediaKmh { get; init; }
         public double VelocidadeMaximaKmh { get; init; }
