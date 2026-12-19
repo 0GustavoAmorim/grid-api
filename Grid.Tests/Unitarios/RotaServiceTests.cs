@@ -1,5 +1,9 @@
 using Grid.Application.Comum.Excecoes;
+using Grid.Application.Comum.Interfaces;
 using Grid.Application.Modulos.Localizacao.Configuracoes;
+using Grid.Application.Modulos.Localizacao.DTOs.Requests;
+using Grid.Application.Modulos.Localizacao.Interfaces;
+using Grid.Application.Modulos.Localizacao.Modelos;
 using Grid.Application.Modulos.Localizacao.Servicos;
 using Grid.Domain.Comum.Projecoes;
 using Grid.Domain.Modulos.Localizacao.Entidades;
@@ -169,7 +173,7 @@ public sealed class RotaServiceTests
         double raioMaximoConfigurado)
     {
         var opcoes = new RotasOpcoes { RaioMinimoBuscaKm = 1, RaioMaximoBuscaKm = raioMaximoConfigurado };
-        var service = new RotaService(new RotaRepositoryFalso([]), Options.Create(opcoes));
+        var service = CriarService(new RotaRepositoryFalso([]), opcoes: opcoes);
 
         var ex = await Assert.ThrowsAsync<RegraNegocioException>(
             () => service.ListarPublicasAsync(1, 20, -23.7, -46.7, raioKm, CancellationToken.None));
@@ -272,10 +276,159 @@ public sealed class RotaServiceTests
             () => service.ObterPorIdAsync(rotaPrivada.Id, CancellationToken.None));
     }
 
-    private static RotaService CriarService(IRotaRepository repositorio)
-        => new RotaService(repositorio, Options.Create(new RotasOpcoes()));
+    [Fact]
+    public async Task ObterPorIdAsync_DevePermitirCriadorLerRotaPrivada_ERecusarTerceiro()
+    {
+        var criadorId = Guid.NewGuid();
+        var outroId = Guid.NewGuid();
+        var rotaPrivada = CriarRotaExemplo(Guid.NewGuid(), publica: false, DateTimeOffset.UtcNow, criadorId);
+        var repositorio = new RotaRepositoryFalso([rotaPrivada]);
 
-    private static Rota CriarRotaExemplo(Guid id, bool publica, DateTimeOffset criadoEm)
+        var detalheCriador = await CriarService(repositorio, pilotoId: criadorId)
+            .ObterPorIdAsync(rotaPrivada.Id, CancellationToken.None);
+        Assert.Equal(rotaPrivada.Id, detalheCriador.Id);
+        Assert.False(detalheCriador.Publica);
+        Assert.Equal(criadorId, detalheCriador.CriadoPorPilotoId);
+
+        await Assert.ThrowsAsync<RecursoNaoEncontradoException>(
+            () => CriarService(repositorio, pilotoId: outroId).ObterPorIdAsync(rotaPrivada.Id, CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CriarAsync_DeveCriarRotaPublicaOuPrivada_QuandoDadosERoteamentoForemValidos(bool publica)
+    {
+        var pilotoId = Guid.NewGuid();
+        var repo = new RotaRepositoryFalso([]);
+        var roteamento = new ServicoRoteamentoFalso(CriarResultadoRoteamentoValido(1540.25));
+        var service = CriarService(repo, roteamento, pilotoId);
+
+        var request = CriarRequestRotaValido(publica);
+        var detalhe = await service.CriarAsync(request, CancellationToken.None);
+
+        Assert.False(detalhe.Oficial);
+        Assert.Equal(publica, detalhe.Publica);
+        Assert.Equal(pilotoId, detalhe.CriadoPorPilotoId);
+        Assert.Equal(1540.25m, detalhe.DistanciaMetros);
+        Assert.Equal(3, detalhe.Trajeto.Count);
+        Assert.NotNull(repo.UltimaRotaAdicionada);
+        Assert.Equal(4326, repo.UltimaRotaAdicionada.Trajeto.SRID);
+    }
+
+    [Fact]
+    public async Task CriarAsync_DeveValidarCamposDeEntrada()
+    {
+        var service = CriarService(new RotaRepositoryFalso([]), pilotoId: Guid.NewGuid());
+
+        var nomeCurto = CriarRequestRotaValido(true) with { Nome = "AB" };
+        Assert.Equal("ROTA.NOME_INVALIDO", (await Assert.ThrowsAsync<RegraNegocioException>(() => service.CriarAsync(nomeCurto, CancellationToken.None))).Codigo);
+
+        var descLonga = CriarRequestRotaValido(true) with { Descricao = new string('x', 501) };
+        Assert.Equal("ROTA.DESCRICAO_INVALIDA", (await Assert.ThrowsAsync<RegraNegocioException>(() => service.CriarAsync(descLonga, CancellationToken.None))).Codigo);
+
+        var coordInvalida = CriarRequestRotaValido(true) with { PontoLargada = new PontoCoordenadaRequest(95.0, -46.7) };
+        Assert.Equal("ROTA.COORDENADAS_INVALIDAS", (await Assert.ThrowsAsync<RegraNegocioException>(() => service.CriarAsync(coordInvalida, CancellationToken.None))).Codigo);
+
+        var muitosIntermediarios = CriarRequestRotaValido(true) with
+        {
+            PontosIntermediarios = Enumerable.Range(0, 11).Select(_ => new PontoCoordenadaRequest(-23.7, -46.7)).ToArray()
+        };
+        Assert.Equal("ROTA.PONTOS_INTERMEDIARIOS_INVALIDOS", (await Assert.ThrowsAsync<RegraNegocioException>(() => service.CriarAsync(muitosIntermediarios, CancellationToken.None))).Codigo);
+
+        var estadoInvalido = CriarRequestRotaValido(true) with { Estado = "SPP" };
+        Assert.Equal("ROTA.LOCALIDADE_INVALIDA", (await Assert.ThrowsAsync<RegraNegocioException>(() => service.CriarAsync(estadoInvalido, CancellationToken.None))).Codigo);
+    }
+
+    [Theory]
+    [InlineData("ROTA.PONTO_FORA_DE_VIA")]
+    [InlineData("ROTA.TRAJETO_INVALIDO_OU_CONTRAMAO")]
+    [InlineData("ROTA.SERVICO_ROTEAMENTO_INDISPONIVEL")]
+    public async Task CriarAsync_DeveRepassarCodigoDeErroDoServicoDeRoteamento(string codigoErro)
+    {
+        var roteamento = new ServicoRoteamentoFalso(new ResultadoRoteamento(false, codigoErro, "Erro roteamento", 0, [], 50));
+        var service = CriarService(new RotaRepositoryFalso([]), roteamento, Guid.NewGuid());
+
+        var ex = await Assert.ThrowsAsync<RegraNegocioException>(
+            () => service.CriarAsync(CriarRequestRotaValido(true), CancellationToken.None));
+
+        Assert.Equal(codigoErro, ex.Codigo);
+    }
+
+    [Theory]
+    [InlineData(499.0)]
+    [InlineData(30001.0)]
+    public async Task CriarAsync_DeveLancarDistanciaForaDoLimite_QuandoForaDe500mA30km(double distanciaMetros)
+    {
+        var roteamento = new ServicoRoteamentoFalso(CriarResultadoRoteamentoValido(distanciaMetros));
+        var service = CriarService(new RotaRepositoryFalso([]), roteamento, Guid.NewGuid());
+
+        var ex = await Assert.ThrowsAsync<RegraNegocioException>(
+            () => service.CriarAsync(CriarRequestRotaValido(true), CancellationToken.None));
+
+        Assert.Equal("ROTA.DISTANCIA_FORA_DO_LIMITE", ex.Codigo);
+    }
+
+    [Fact]
+    public async Task CriarAsync_DeveLancarRotaDuplicada_QuandoExisteDuplicadaRetornarTrue()
+    {
+        var pilotoId = Guid.NewGuid();
+        var repo = new RotaRepositoryFalso([], existeDuplicada: true);
+        var roteamento = new ServicoRoteamentoFalso(CriarResultadoRoteamentoValido(1500.0));
+        var service = CriarService(repo, roteamento, pilotoId);
+
+        var ex = await Assert.ThrowsAsync<RegraNegocioException>(
+            () => service.CriarAsync(CriarRequestRotaValido(publica: false), CancellationToken.None));
+
+        Assert.Equal("ROTA.DUPLICADA", ex.Codigo);
+        Assert.False(repo.UltimoNovaRotaPublica);
+        Assert.Equal(pilotoId, repo.UltimoPilotoCriadorId);
+    }
+
+    private static RotaService CriarService(
+        IRotaRepository repositorio,
+        IServicoRoteamento? servicoRoteamento = null,
+        Guid? pilotoId = null,
+        bool estaAutenticado = true,
+        RotasOpcoes? opcoes = null)
+        => new RotaService(
+            repositorio,
+            servicoRoteamento ?? new ServicoRoteamentoFalso(CriarResultadoRoteamentoValido(1500.0)),
+            new UsuarioAtualFalso(pilotoId ?? Guid.NewGuid(), estaAutenticado),
+            Options.Create(opcoes ?? new RotasOpcoes()));
+
+    private static CriarRotaRequest CriarRequestRotaValido(bool publica)
+        => new CriarRotaRequest(
+            Nome: "Serra da Cantareira",
+            Descricao: "Trecho tecnico",
+            PontoLargada: new PontoCoordenadaRequest(-23.4500, -46.6300),
+            PontoChegada: new PontoCoordenadaRequest(-23.4400, -46.6200),
+            PontosIntermediarios: null,
+            NomeLocalLargada: "Base",
+            NomeLocalChegada: "Topo",
+            Cidade: "Sao Paulo",
+            Estado: "SP",
+            Publica: publica);
+
+    private static ResultadoRoteamento CriarResultadoRoteamentoValido(double distanciaMetros)
+        => new ResultadoRoteamento(
+            Sucesso: true,
+            CodigoErro: null,
+            MensagemErro: null,
+            DistanciaMetros: distanciaMetros,
+            Trajeto:
+            [
+                new CoordenadaRoteamento(-23.4500, -46.6300),
+                new CoordenadaRoteamento(-23.4450, -46.6250),
+                new CoordenadaRoteamento(-23.4400, -46.6200)
+            ],
+            MaiorDesvioSnapMetros: 3.5);
+
+    private static Rota CriarRotaExemplo(
+        Guid id,
+        bool publica,
+        DateTimeOffset criadoEm,
+        Guid? criadoPorPilotoId = null)
     {
         var coordenadas = new[]
         {
@@ -300,6 +453,7 @@ public sealed class RotaServiceTests
             ToleranciaDesvioMetros = 35.0,
             Oficial = true,
             Publica = publica,
+            CriadoPorPilotoId = criadoPorPilotoId,
             Cidade = "São Paulo",
             Estado = "SP",
             CriadoEm = criadoEm,
@@ -311,32 +465,41 @@ public sealed class RotaServiceTests
     {
         private readonly IReadOnlyList<Rota> _rotas;
         private readonly double? _distanciaSimuladaMetros;
+        private readonly bool _existeDuplicada;
 
-        public RotaRepositoryFalso(IReadOnlyList<Rota> rotas, double? distanciaSimuladaMetros = null)
+        public RotaRepositoryFalso(
+            IReadOnlyList<Rota> rotas,
+            double? distanciaSimuladaMetros = null,
+            bool existeDuplicada = false)
         {
             _rotas = rotas;
             _distanciaSimuladaMetros = distanciaSimuladaMetros;
+            _existeDuplicada = existeDuplicada;
         }
 
         public CancellationToken UltimoCancellationToken { get; private set; }
         public FiltroRotasProximas? UltimoFiltroProximidade { get; private set; }
+        public bool? UltimoNovaRotaPublica { get; private set; }
+        public Guid? UltimoPilotoCriadorId { get; private set; }
+        public Rota? UltimaRotaAdicionada { get; private set; }
 
-        public Task<ResultadoPaginado<RotaResumoLeitura>> ListarPublicasAsync(
+        public Task<ResultadoPaginado<RotaResumoLeitura>> ListarVisiveisAsync(
             int pagina,
             int tamanhoPagina,
             FiltroRotasProximas? filtroProximidade,
+            Guid? pilotoId,
             CancellationToken cancellationToken)
         {
             UltimoCancellationToken = cancellationToken;
             UltimoFiltroProximidade = filtroProximidade;
-            var publicas = _rotas
-                .Where(r => r.Publica)
+            var visiveis = _rotas
+                .Where(r => r.Publica || (pilotoId.HasValue && r.CriadoPorPilotoId == pilotoId.Value))
                 .OrderByDescending(r => r.Oficial)
                 .ThenBy(r => r.Nome)
                 .ThenBy(r => r.Id)
                 .ToArray();
 
-            IReadOnlyList<RotaResumoLeitura> itens = publicas
+            IReadOnlyList<RotaResumoLeitura> itens = visiveis
                 .Skip((pagina - 1) * tamanhoPagina)
                 .Take(tamanhoPagina)
                 .Select(r => new RotaResumoLeitura(
@@ -351,14 +514,16 @@ public sealed class RotaServiceTests
                     r.Cidade,
                     r.Estado,
                     r.CriadoEm,
-                    filtroProximidade is not null ? _distanciaSimuladaMetros : null))
+                    filtroProximidade is not null ? _distanciaSimuladaMetros : null,
+                    r.Publica,
+                    r.CriadoPorPilotoId))
                 .ToArray();
 
             return Task.FromResult(new ResultadoPaginado<RotaResumoLeitura>(
                 itens,
                 pagina,
                 tamanhoPagina,
-                publicas.Length));
+                visiveis.Length));
         }
 
         public Task<Rota?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken)
@@ -367,5 +532,51 @@ public sealed class RotaServiceTests
             var rota = _rotas.FirstOrDefault(r => r.Id == id);
             return Task.FromResult(rota);
         }
+
+        public Task<bool> ExisteDuplicadaAsync(
+            double latitudeLargada,
+            double longitudeLargada,
+            double latitudeChegada,
+            double longitudeChegada,
+            double toleranciaMetros,
+            bool novaRotaPublica,
+            Guid pilotoCriadorId,
+            CancellationToken cancellationToken)
+        {
+            UltimoNovaRotaPublica = novaRotaPublica;
+            UltimoPilotoCriadorId = pilotoCriadorId;
+            return Task.FromResult(_existeDuplicada);
+        }
+
+        public Task AdicionarAsync(Rota rota, CancellationToken cancellationToken)
+        {
+            UltimaRotaAdicionada = rota;
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class ServicoRoteamentoFalso : IServicoRoteamento
+    {
+        private readonly ResultadoRoteamento _resultado;
+
+        public ServicoRoteamentoFalso(ResultadoRoteamento resultado) => _resultado = resultado;
+
+        public Task<ResultadoRoteamento> CalcularTrajetoAsync(
+            IReadOnlyList<CoordenadaRoteamento> pontos,
+            double distanciaMaximaSnapMetros,
+            CancellationToken cancellationToken)
+            => Task.FromResult(_resultado);
+    }
+
+    private sealed class UsuarioAtualFalso : IUsuarioAtual
+    {
+        public UsuarioAtualFalso(Guid pilotoId, bool estaAutenticado)
+        {
+            PilotoId = pilotoId;
+            EstaAutenticado = estaAutenticado;
+        }
+
+        public Guid PilotoId { get; }
+        public bool EstaAutenticado { get; }
     }
 }

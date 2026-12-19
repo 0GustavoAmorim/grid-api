@@ -239,6 +239,38 @@ public sealed class RankingRotaServiceTests
             () => servicePrivada.ObterMinhasMelhoresTentativasAsync(rotaId, null, CancellationToken.None));
     }
 
+    [Fact]
+    public async Task EndpointsPrivados_DevemPermitirCriadorERecusarTerceiro_AntiIdor()
+    {
+        var criadorId = Guid.NewGuid();
+        var terceiroId = Guid.NewGuid();
+        var rotaId = Guid.NewGuid();
+        var rotaPrivada = CriarRota(rotaId, publica: false, criadoPorPilotoId: criadorId);
+        var lider = CriarItemRanking(1, TimeSpan.FromSeconds(40), criadorId);
+
+        var serviceCriador = CriarService(
+            new RotaRepositoryFalso(rotaPrivada),
+            new RankingRotaRepositoryFalso([lider], totalItens: 1, [CriarMelhorTentativa(1, TimeSpan.FromSeconds(40))]),
+            criadorId);
+
+        var rankingCriador = await serviceCriador.ObterRankingAsync(rotaId, 1, 10, null, CancellationToken.None);
+        Assert.Single(rankingCriador.Itens);
+        Assert.True((await serviceCriador.ObterLiderAsync(rotaId, null, CancellationToken.None)).PossuiLider);
+        Assert.True((await serviceCriador.ObterMinhasMelhoresTentativasAsync(rotaId, null, CancellationToken.None)).EhLiderAtual);
+
+        var serviceTerceiro = CriarService(
+            new RotaRepositoryFalso(rotaPrivada),
+            new RankingRotaRepositoryFalso([lider], totalItens: 1),
+            terceiroId);
+
+        await Assert.ThrowsAsync<RecursoNaoEncontradoException>(
+            () => serviceTerceiro.ObterRankingAsync(rotaId, 1, 10, null, CancellationToken.None));
+        await Assert.ThrowsAsync<RecursoNaoEncontradoException>(
+            () => serviceTerceiro.ObterLiderAsync(rotaId, null, CancellationToken.None));
+        await Assert.ThrowsAsync<RecursoNaoEncontradoException>(
+            () => serviceTerceiro.ObterMinhasMelhoresTentativasAsync(rotaId, null, CancellationToken.None));
+    }
+
     private static RankingRotaService CriarService(
         IRotaRepository rotaRepository,
         IRankingRotaRepository rankingRepository,
@@ -275,7 +307,7 @@ public sealed class RankingRotaServiceTests
             ClasseCarro: ClasseCarro.B,
             ModeloCarro: "Honda Civic Si");
 
-    private static Rota CriarRota(Guid id, bool publica)
+    private static Rota CriarRota(Guid id, bool publica, Guid? criadoPorPilotoId = null)
     {
         var coordenadas = new[]
         {
@@ -293,6 +325,7 @@ public sealed class RankingRotaServiceTests
             Trajeto = FabricaGeometria.CreateLineString(coordenadas),
             Publica = publica,
             Oficial = true,
+            CriadoPorPilotoId = criadoPorPilotoId,
             CriadoEm = DateTimeOffset.UtcNow,
             AtualizadoEm = DateTimeOffset.UtcNow
         };
@@ -304,15 +337,30 @@ public sealed class RankingRotaServiceTests
 
         public RotaRepositoryFalso(Rota? rota) => _rota = rota;
 
-        public Task<ResultadoPaginado<RotaResumoLeitura>> ListarPublicasAsync(
+        public Task<ResultadoPaginado<RotaResumoLeitura>> ListarVisiveisAsync(
             int pagina,
             int tamanhoPagina,
             FiltroRotasProximas? filtroProximidade,
+            Guid? pilotoId,
             CancellationToken cancellationToken)
             => Task.FromResult(new ResultadoPaginado<RotaResumoLeitura>([], pagina, tamanhoPagina, 0));
 
         public Task<Rota?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken)
             => Task.FromResult(_rota is not null && _rota.Id == id ? _rota : null);
+
+        public Task<bool> ExisteDuplicadaAsync(
+            double latitudeLargada,
+            double longitudeLargada,
+            double latitudeChegada,
+            double longitudeChegada,
+            double toleranciaMetros,
+            bool novaRotaPublica,
+            Guid pilotoCriadorId,
+            CancellationToken cancellationToken)
+            => Task.FromResult(false);
+
+        public Task AdicionarAsync(Rota rota, CancellationToken cancellationToken)
+            => Task.CompletedTask;
     }
 
     private sealed class UsuarioAtualFalso : IUsuarioAtual
