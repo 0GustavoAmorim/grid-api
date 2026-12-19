@@ -19,16 +19,25 @@ public sealed class RotasController : ControllerBase
         _rotaService = rotaService;
     }
 
-    /// <summary>Lista as rotas públicas disponíveis de forma paginada, priorizando rotas oficiais.</summary>
+    /// <summary>Lista as rotas públicas disponíveis de forma paginada, com filtro opcional por proximidade geográfica.</summary>
     [HttpGet]
     [ProducesResponseType<ListaPaginadaResponse<RotaResumoResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<ListaPaginadaResponse<RotaResumoResponse>>> ListarPublicasAsync(
         [FromQuery] int pagina = 1,
         [FromQuery] int tamanhoPagina = 20,
+        [FromQuery] double? latitude = null,
+        [FromQuery] double? longitude = null,
+        [FromQuery] double? raioKm = null,
         CancellationToken cancellationToken = default)
     {
-        var rotas = await _rotaService.ListarPublicasAsync(pagina, tamanhoPagina, cancellationToken);
+        var rotas = await _rotaService.ListarPublicasAsync(
+            pagina,
+            tamanhoPagina,
+            latitude,
+            longitude,
+            raioKm,
+            cancellationToken);
         return Ok(rotas);
     }
 

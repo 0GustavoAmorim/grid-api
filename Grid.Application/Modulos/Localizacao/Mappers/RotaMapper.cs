@@ -24,7 +24,10 @@ public static class RotaMapper
             Oficial: rota.Oficial,
             Cidade: rota.Cidade,
             Estado: rota.Estado,
-            CriadoEm: rota.CriadoEm);
+            CriadoEm: rota.CriadoEm,
+            DistanciaAteLargadaMetros: rota.DistanciaAteLargadaMetros.HasValue
+                ? Math.Round(rota.DistanciaAteLargadaMetros.Value, 2)
+                : null);
     }
 
     /// <summary>Converte uma entidade <see cref="Rota"/> para <see cref="RotaDetalheResponse"/>.</summary>
