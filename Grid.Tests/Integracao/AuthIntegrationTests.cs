@@ -57,9 +57,12 @@ public sealed class AuthIntegrationTests : IAsyncLifetime
     {
         var client = _factory!.CreateClient();
 
-        // 1. Rotas públicas vs protegidas (FallbackPolicy)
-        var respostaRotas = await client.GetAsync("/api/v1/rotas");
-        Assert.Equal(HttpStatusCode.OK, respostaRotas.StatusCode);
+        // 1. Rotas públicas (/api/v1/saude) vs protegidas (FallbackPolicy / [Authorize])
+        var respostaSaude = await client.GetAsync("/api/v1/saude");
+        Assert.Equal(HttpStatusCode.OK, respostaSaude.StatusCode);
+
+        var respostaRotasSemToken = await client.GetAsync("/api/v1/rotas");
+        Assert.Equal(HttpStatusCode.Unauthorized, respostaRotasSemToken.StatusCode);
 
         var respostaPerfilSemToken = await client.GetAsync("/api/v1/pilotos/eu");
         Assert.Equal(HttpStatusCode.Unauthorized, respostaPerfilSemToken.StatusCode);

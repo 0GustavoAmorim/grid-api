@@ -72,15 +72,15 @@ public sealed class MelhoresTentativasPilotoPostGisTests : IAsyncLifetime
     {
         var client = _factory!.CreateClient();
 
-        // 1. Sem JWT: /minhas-melhores-tentativas -> 401; /ranking e /lider continuam 200
+        // 1. Sem JWT: /minhas-melhores-tentativas, /ranking e /lider -> 401 Unauthorized
         var semTokenMinhas = await client.GetAsync($"/api/v1/rotas/{IdInterlagos}/minhas-melhores-tentativas");
         Assert.Equal(HttpStatusCode.Unauthorized, semTokenMinhas.StatusCode);
 
         var semTokenRanking = await client.GetAsync($"/api/v1/rotas/{IdInterlagos}/ranking");
-        Assert.Equal(HttpStatusCode.OK, semTokenRanking.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, semTokenRanking.StatusCode);
 
         var semTokenLider = await client.GetAsync($"/api/v1/rotas/{IdInterlagos}/lider");
-        Assert.Equal(HttpStatusCode.OK, semTokenLider.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, semTokenLider.StatusCode);
 
         // 2. Cadastrar piloto autenticado e outro piloto líder
         var respCadastroPiloto = await client.PostAsJsonAsync(
@@ -156,8 +156,11 @@ public sealed class MelhoresTentativasPilotoPostGisTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        // 3. Autenticado sem filtro de classe -> top 3 (40s, 42s, 45s), delta = 5.0s, EhLiderAtual = false
+        // 3. Autenticado: /ranking e /lider -> 200; /minhas-melhores-tentativas -> top 3 (40s, 42s, 45s), delta = 5.0s, EhLiderAtual = false
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", authMeuPiloto.TokenAcesso);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/v1/rotas/{IdInterlagos}/ranking")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/v1/rotas/{IdInterlagos}/lider")).StatusCode);
+
         var respGeral = await client.GetAsync($"/api/v1/rotas/{IdInterlagos}/minhas-melhores-tentativas");
         Assert.Equal(HttpStatusCode.OK, respGeral.StatusCode);
 
