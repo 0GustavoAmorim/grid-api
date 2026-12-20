@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Grid.Application.Modulos.Localizacao.Interfaces;
 using Grid.Application.Modulos.Localizacao.Modelos;
@@ -53,6 +55,12 @@ public sealed class OsrmRoteamentoService : IServicoRoteamento
                     "OSRM retornou status HTTP {StatusCode} ao calcular trajeto ({UrlBase}).",
                     (int)respostaHttp.StatusCode,
                     _opcoes.UrlBase);
+
+                if (respostaHttp.StatusCode == HttpStatusCode.TooManyRequests || (int)respostaHttp.StatusCode >= 500)
+                {
+                    return CriarResultadoServicoIndisponivel();
+                }
+
                 return CriarResultadoTrajetoInvalido();
             }
 
@@ -114,6 +122,11 @@ public sealed class OsrmRoteamentoService : IServicoRoteamento
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
             _logger.LogWarning(ex, "Timeout ao consultar serviço OSRM.");
+            return CriarResultadoServicoIndisponivel();
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogWarning(ex, "Resposta JSON inválida recebida do serviço OSRM.");
             return CriarResultadoServicoIndisponivel();
         }
     }
