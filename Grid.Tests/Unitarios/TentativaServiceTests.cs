@@ -249,6 +249,41 @@ public sealed class TentativaServiceTests
             () => service.ObterPorIdAsync(Guid.NewGuid(), CancellationToken.None));
     }
 
+    [Fact]
+    public async Task RegistrarTentativaAsync_DevePermitirCriadorEmRotaPrivadaERecusarTerceiro_AntiIdor()
+    {
+        var criadorId = Guid.NewGuid();
+        var terceiroId = Guid.NewGuid();
+        var rotaId = Guid.NewGuid();
+        var rotaPrivada = CriarRotaPublica(rotaId, publica: false, criadoPorPilotoId: criadorId);
+
+        var serviceCriador = new TentativaService(
+            new RotaRepositoryFalso(rotaPrivada),
+            new TentativaRepositoryFalso(),
+            new VerificadorCercaFalso(new ResultadoPassagemCercas(0, 1)),
+            new CalculoMetricasTentativaService(),
+            new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
+            new PilotoRepositoryFalso(CriarPilotoComTermo(criadorId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
+            new CarroRepositoryFalso(),
+            new UsuarioAtualFalso(criadorId, estaAutenticado: true));
+
+        var resposta = await serviceCriador.RegistrarTentativaAsync(rotaId, CriarRequestMinimo(), CancellationToken.None);
+        Assert.Equal(rotaId, resposta.RotaId);
+
+        var serviceTerceiro = new TentativaService(
+            new RotaRepositoryFalso(rotaPrivada),
+            new TentativaRepositoryFalso(),
+            new VerificadorCercaFalso(new ResultadoPassagemCercas(0, 1)),
+            new CalculoMetricasTentativaService(),
+            new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
+            new PilotoRepositoryFalso(CriarPilotoComTermo(terceiroId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
+            new CarroRepositoryFalso(),
+            new UsuarioAtualFalso(terceiroId, estaAutenticado: true));
+
+        await Assert.ThrowsAsync<RecursoNaoEncontradoException>(
+            () => serviceTerceiro.RegistrarTentativaAsync(rotaId, CriarRequestMinimo(), CancellationToken.None));
+    }
+
     private static TentativaService CriarService(
         bool estaAutenticado,
         Rota? rota,
@@ -290,7 +325,7 @@ public sealed class TentativaServiceTests
         ]);
     }
 
-    private static Rota CriarRotaPublica(Guid id, bool publica)
+    private static Rota CriarRotaPublica(Guid id, bool publica, Guid? criadoPorPilotoId = null)
     {
         var coordenadas = new[]
         {
@@ -308,6 +343,7 @@ public sealed class TentativaServiceTests
             Trajeto = FabricaGeometria.CreateLineString(coordenadas),
             Publica = publica,
             Oficial = true,
+            CriadoPorPilotoId = criadoPorPilotoId,
             CriadoEm = DateTimeOffset.UtcNow,
             AtualizadoEm = DateTimeOffset.UtcNow
         };
@@ -319,15 +355,30 @@ public sealed class TentativaServiceTests
 
         public RotaRepositoryFalso(Rota? rota) => _rota = rota;
 
-        public Task<ResultadoPaginado<RotaResumoLeitura>> ListarPublicasAsync(
+        public Task<ResultadoPaginado<RotaResumoLeitura>> ListarVisiveisAsync(
             int pagina,
             int tamanhoPagina,
             FiltroRotasProximas? filtroProximidade,
+            Guid? pilotoId,
             CancellationToken cancellationToken)
             => Task.FromResult(new ResultadoPaginado<RotaResumoLeitura>([], pagina, tamanhoPagina, 0));
 
         public Task<Rota?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken)
             => Task.FromResult(_rota is not null && _rota.Id == id ? _rota : null);
+
+        public Task<bool> ExisteDuplicadaAsync(
+            double latitudeLargada,
+            double longitudeLargada,
+            double latitudeChegada,
+            double longitudeChegada,
+            double toleranciaMetros,
+            bool novaRotaPublica,
+            Guid pilotoCriadorId,
+            CancellationToken cancellationToken)
+            => Task.FromResult(false);
+
+        public Task AdicionarAsync(Rota rota, CancellationToken cancellationToken)
+            => Task.CompletedTask;
     }
 
     private sealed class TentativaRepositoryFalso : ITentativaRepository

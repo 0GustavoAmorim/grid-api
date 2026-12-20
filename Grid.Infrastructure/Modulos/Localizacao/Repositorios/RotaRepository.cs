@@ -20,20 +20,21 @@ public sealed class RotaRepository : IRotaRepository
         _dbContext = dbContext;
     }
 
-    public async Task<ResultadoPaginado<RotaResumoLeitura>> ListarPublicasAsync(
+    public async Task<ResultadoPaginado<RotaResumoLeitura>> ListarVisiveisAsync(
         int pagina,
         int tamanhoPagina,
         FiltroRotasProximas? filtroProximidade,
+        Guid? pilotoId,
         CancellationToken cancellationToken)
     {
         if (filtroProximidade is not null)
         {
-            return await ListarProximasAsync(pagina, tamanhoPagina, filtroProximidade, cancellationToken);
+            return await ListarProximasAsync(pagina, tamanhoPagina, filtroProximidade, pilotoId, cancellationToken);
         }
 
         var consulta = _dbContext.Rotas
             .AsNoTracking()
-            .Where(r => r.Publica);
+            .Where(r => r.Publica || (pilotoId.HasValue && r.CriadoPorPilotoId == pilotoId.Value));
 
         var totalItens = await consulta.CountAsync(cancellationToken);
         if (totalItens == 0)
@@ -63,7 +64,9 @@ public sealed class RotaRepository : IRotaRepository
                 r.Cidade,
                 r.Estado,
                 r.CriadoEm,
-                null))
+                null,
+                r.Publica,
+                r.CriadoPorPilotoId))
             .ToListAsync(cancellationToken);
 
         return new ResultadoPaginado<RotaResumoLeitura>(itens, pagina, tamanhoPagina, totalItens);
@@ -76,16 +79,73 @@ public sealed class RotaRepository : IRotaRepository
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
     }
 
+    public async Task<bool> ExisteDuplicadaAsync(
+        double latitudeLargada,
+        double longitudeLargada,
+        double latitudeChegada,
+        double longitudeChegada,
+        double toleranciaMetros,
+        bool novaRotaPublica,
+        Guid pilotoCriadorId,
+        CancellationToken cancellationToken)
+    {
+        var filtroVisibilidade = novaRotaPublica
+            ? "(publica = TRUE OR oficial = TRUE)"
+            : "publica = FALSE AND criado_por_piloto_id = @PilotoCriadorId";
+
+        var sql = $"""
+            SELECT EXISTS (
+                SELECT 1
+                FROM rotas
+                WHERE {filtroVisibilidade}
+                  AND ST_DWithin(
+                      ponto_largada,
+                      ST_SetSRID(ST_MakePoint(@LongitudeLargada, @LatitudeLargada), 4326)::geography,
+                      @ToleranciaMetros)
+                  AND ST_DWithin(
+                      ponto_chegada,
+                      ST_SetSRID(ST_MakePoint(@LongitudeChegada, @LatitudeChegada), 4326)::geography,
+                      @ToleranciaMetros)
+            );
+            """;
+
+        var conexao = _dbContext.Database.GetDbConnection();
+        var transacao = _dbContext.Database.CurrentTransaction?.GetDbTransaction();
+
+        var comando = new CommandDefinition(
+            sql,
+            new
+            {
+                LongitudeLargada = longitudeLargada,
+                LatitudeLargada = latitudeLargada,
+                LongitudeChegada = longitudeChegada,
+                LatitudeChegada = latitudeChegada,
+                ToleranciaMetros = toleranciaMetros,
+                PilotoCriadorId = pilotoCriadorId
+            },
+            transaction: transacao,
+            cancellationToken: cancellationToken);
+
+        return await conexao.QuerySingleAsync<bool>(comando);
+    }
+
+    public async Task AdicionarAsync(Rota rota, CancellationToken cancellationToken)
+    {
+        _dbContext.Rotas.Add(rota);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
     private async Task<ResultadoPaginado<RotaResumoLeitura>> ListarProximasAsync(
         int pagina,
         int tamanhoPagina,
         FiltroRotasProximas filtroProximidade,
+        Guid? pilotoId,
         CancellationToken cancellationToken)
     {
         const string sqlContagem = """
             SELECT COUNT(*)::int
             FROM rotas
-            WHERE publica = TRUE
+            WHERE (publica = TRUE OR (@PilotoId IS NOT NULL AND criado_por_piloto_id = @PilotoId))
               AND ST_DWithin(
                   ponto_largada,
                   ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography,
@@ -107,12 +167,14 @@ public sealed class RotaRepository : IRotaRepository
                 cidade AS Cidade,
                 estado AS Estado,
                 criado_em AS CriadoEm,
+                publica AS Publica,
+                criado_por_piloto_id AS CriadoPorPilotoId,
                 ST_Distance(
                     ponto_largada,
                     ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography
                 ) AS DistanciaAteLargadaMetros
             FROM rotas
-            WHERE publica = TRUE
+            WHERE (publica = TRUE OR (@PilotoId IS NOT NULL AND criado_por_piloto_id = @PilotoId))
               AND ST_DWithin(
                   ponto_largada,
                   ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography,
@@ -132,6 +194,7 @@ public sealed class RotaRepository : IRotaRepository
             sqlContagem,
             new
             {
+                PilotoId = pilotoId,
                 filtroProximidade.Longitude,
                 filtroProximidade.Latitude,
                 filtroProximidade.RaioMetros
@@ -154,6 +217,7 @@ public sealed class RotaRepository : IRotaRepository
             sqlConsulta,
             new
             {
+                PilotoId = pilotoId,
                 filtroProximidade.Longitude,
                 filtroProximidade.Latitude,
                 filtroProximidade.RaioMetros,
@@ -183,7 +247,9 @@ public sealed class RotaRepository : IRotaRepository
             linha.Cidade,
             linha.Estado,
             new DateTimeOffset(DateTime.SpecifyKind(linha.CriadoEm, DateTimeKind.Utc)),
-            linha.DistanciaAteLargadaMetros);
+            linha.DistanciaAteLargadaMetros,
+            linha.Publica,
+            linha.CriadoPorPilotoId);
     }
 
     private sealed class RotaProximaLinha
@@ -201,6 +267,8 @@ public sealed class RotaRepository : IRotaRepository
         public string? Cidade { get; init; }
         public string? Estado { get; init; }
         public DateTime CriadoEm { get; init; }
+        public bool Publica { get; init; }
+        public Guid? CriadoPorPilotoId { get; init; }
         public double DistanciaAteLargadaMetros { get; init; }
     }
 }

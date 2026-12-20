@@ -540,6 +540,8 @@ namespace Grid.Infrastructure.Dados.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CriadoPorPilotoId");
+
                     b.HasIndex("PontoChegada");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("PontoChegada"), "gist");
@@ -608,6 +610,14 @@ namespace Grid.Infrastructure.Dados.Migrations
                         .HasForeignKey("RotaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Grid.Domain.Modulos.Localizacao.Entidades.Rota", b =>
+                {
+                    b.HasOne("Grid.Domain.Modulos.AuthGaragem.Entidades.Piloto", null)
+                        .WithMany()
+                        .HasForeignKey("CriadoPorPilotoId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("Grid.Domain.Modulos.AuthGaragem.Entidades.Usuario", b =>

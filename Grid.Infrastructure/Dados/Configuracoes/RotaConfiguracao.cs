@@ -1,3 +1,4 @@
+using Grid.Domain.Modulos.AuthGaragem.Entidades;
 using Grid.Domain.Modulos.Localizacao.Entidades;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -47,6 +48,12 @@ internal sealed class RotaConfiguracao : IEntityTypeConfiguration<Rota>
         builder.Property(r => r.CriadoEm).HasColumnName("criado_em").IsRequired();
         builder.Property(r => r.AtualizadoEm).HasColumnName("atualizado_em").IsRequired();
 
+        builder.HasOne<Piloto>()
+            .WithMany()
+            .HasForeignKey(r => r.CriadoPorPilotoId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasIndex(r => r.CriadoPorPilotoId);
         builder.HasIndex(r => r.PontoLargada).HasMethod("gist");
         builder.HasIndex(r => r.PontoChegada).HasMethod("gist");
         builder.HasIndex(r => r.Trajeto).HasMethod("gist");
