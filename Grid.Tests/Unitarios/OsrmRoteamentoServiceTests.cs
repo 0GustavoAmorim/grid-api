@@ -122,6 +122,25 @@ public sealed class OsrmRoteamentoServiceTests
         Assert.Equal("ROTA.SERVICO_ROTEAMENTO_INDISPONIVEL", resultado.CodigoErro);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.TooManyRequests, "rate limited")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "service unavailable")]
+    [InlineData(HttpStatusCode.OK, "<html>Bad Gateway</html>")]
+    public async Task CalcularTrajetoAsync_DeveRetornarServicoIndisponivel_QuandoOsrmResponder429Ou5xxOuHtml(
+        HttpStatusCode status,
+        string corpo)
+    {
+        var service = CriarService(_ => new HttpResponseMessage(status)
+        {
+            Content = new StringContent(corpo, Encoding.UTF8, "text/html")
+        });
+
+        var resultado = await service.CalcularTrajetoAsync(PontosPadrao, 30.0, CancellationToken.None);
+
+        Assert.False(resultado.Sucesso);
+        Assert.Equal("ROTA.SERVICO_ROTEAMENTO_INDISPONIVEL", resultado.CodigoErro);
+    }
+
     private static OsrmRoteamentoService CriarService(Func<HttpRequestMessage, HttpResponseMessage> responder)
     {
         var httpClient = new HttpClient(new HttpMessageHandlerFalso(responder))
