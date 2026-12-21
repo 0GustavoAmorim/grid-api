@@ -122,6 +122,7 @@ builder.Services.AddScoped<IValidadorAntiTrapacaService, ValidadorAntiTrapacaSer
 builder.Services.AddScoped<ITentativaService, TentativaService>();
 builder.Services.AddScoped<IRankingRotaRepository, RankingRotaRepository>();
 builder.Services.AddScoped<IRankingRotaService, RankingRotaService>();
+builder.Services.AdicionarInfraestruturaCacheRanking(builder.Configuration);
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();

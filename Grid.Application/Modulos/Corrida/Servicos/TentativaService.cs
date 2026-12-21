@@ -31,6 +31,7 @@ public sealed class TentativaService : ITentativaService
     private readonly IValidadorAntiTrapacaService _validadorAntiTrapacaService;
     private readonly IPilotoRepository _pilotoRepository;
     private readonly ICarroRepository _carroRepository;
+    private readonly ICacheRankingRota _cacheRankingRota;
     private readonly IUsuarioAtual _usuarioAtual;
 
     public TentativaService(
@@ -41,6 +42,7 @@ public sealed class TentativaService : ITentativaService
         IValidadorAntiTrapacaService validadorAntiTrapacaService,
         IPilotoRepository pilotoRepository,
         ICarroRepository carroRepository,
+        ICacheRankingRota cacheRankingRota,
         IUsuarioAtual usuarioAtual)
     {
         _rotaRepository = rotaRepository;
@@ -50,6 +52,7 @@ public sealed class TentativaService : ITentativaService
         _validadorAntiTrapacaService = validadorAntiTrapacaService;
         _pilotoRepository = pilotoRepository;
         _carroRepository = carroRepository;
+        _cacheRankingRota = cacheRankingRota;
         _usuarioAtual = usuarioAtual;
     }
 
@@ -182,6 +185,11 @@ public sealed class TentativaService : ITentativaService
         };
 
         await _tentativaRepository.AdicionarAsync(tentativa, cancellationToken);
+
+        if (tentativa.Status == StatusTentativa.Verificada)
+        {
+            await _cacheRankingRota.InvalidarRotaAsync(rota.Id, tentativa.ClasseCarro, cancellationToken);
+        }
 
         return tentativa.ParaResponse();
     }

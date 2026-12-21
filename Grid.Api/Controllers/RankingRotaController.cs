@@ -64,4 +64,18 @@ public sealed class RankingRotaController : ControllerBase
         var resposta = await _rankingRotaService.ObterMinhasMelhoresTentativasAsync(rotaId, classe, cancellationToken);
         return Ok(resposta);
     }
+
+    /// <summary>Obtém a referência telemétrica (Ghost Delta) do líder atual da rota.</summary>
+    [HttpGet("lider/referencia")]
+    [ProducesResponseType<ReferenciaLiderRotaResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ReferenciaLiderRotaResponse>> ObterReferenciaLiderAsync(
+        Guid rotaId,
+        [FromQuery] ClasseCarro? classe = null,
+        CancellationToken cancellationToken = default)
+    {
+        var referencia = await _rankingRotaService.ObterReferenciaLiderAsync(rotaId, classe, cancellationToken);
+        return Ok(referencia);
+    }
 }

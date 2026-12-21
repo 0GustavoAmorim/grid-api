@@ -11,10 +11,23 @@ internal static class DistanciaGeograficaHelper
         PontoTelemetriaRequest origem,
         PontoTelemetriaRequest destino)
     {
-        var lat1 = GrausParaRadianos(origem.Latitude);
-        var lat2 = GrausParaRadianos(destino.Latitude);
-        var deltaLat = GrausParaRadianos(destino.Latitude - origem.Latitude);
-        var deltaLon = GrausParaRadianos(destino.Longitude - origem.Longitude);
+        return CalcularDistanciaHaversineMetros(
+            origem.Latitude,
+            origem.Longitude,
+            destino.Latitude,
+            destino.Longitude);
+    }
+
+    internal static double CalcularDistanciaHaversineMetros(
+        double latitudeOrigem,
+        double longitudeOrigem,
+        double latitudeDestino,
+        double longitudeDestino)
+    {
+        var lat1 = GrausParaRadianos(latitudeOrigem);
+        var lat2 = GrausParaRadianos(latitudeDestino);
+        var deltaLat = GrausParaRadianos(latitudeDestino - latitudeOrigem);
+        var deltaLon = GrausParaRadianos(longitudeDestino - longitudeOrigem);
 
         var a = Math.Sin(deltaLat / 2.0) * Math.Sin(deltaLat / 2.0)
             + Math.Cos(lat1) * Math.Cos(lat2) * Math.Sin(deltaLon / 2.0) * Math.Sin(deltaLon / 2.0);
