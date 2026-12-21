@@ -28,4 +28,16 @@ public interface IRankingRotaRepository
         ClasseCarro? classe,
         int limite,
         CancellationToken cancellationToken);
+
+    /// <summary>Obtém os pontos de telemetria ordenados de uma tentativa para comparação de ghost delta.</summary>
+    Task<IReadOnlyList<PontoTelemetriaLeitura>> ObterPontosTelemetriaTentativaAsync(
+        Guid tentativaId,
+        CancellationToken cancellationToken);
+
+    /// <summary>Obtém o ranking completo até o limite máximo para aquecimento de cache Redis.</summary>
+    Task<IReadOnlyList<ItemRankingRotaLeitura>> ObterRankingCompletoParaCacheAsync(
+        Guid rotaId,
+        ClasseCarro? classe,
+        int limiteMaximo,
+        CancellationToken cancellationToken);
 }
