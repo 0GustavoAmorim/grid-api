@@ -228,6 +228,98 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
         return linhas.Select(ParaMelhorTentativaProjecao).ToArray();
     }
 
+    public async Task<IReadOnlyList<PontoTelemetriaLeitura>> ObterPontosTelemetriaTentativaAsync(
+        Guid tentativaId,
+        CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT
+                sequencia AS Ordem,
+                ST_Y(posicao::geometry) AS Latitude,
+                ST_X(posicao::geometry) AS Longitude,
+                registrado_em AS Timestamp,
+                velocidade_kmh AS VelocidadeKmh
+            FROM pontos_telemetria
+            WHERE tentativa_rota_id = @TentativaId
+            ORDER BY sequencia ASC;
+            """;
+
+        var conexao = _dbContext.Database.GetDbConnection();
+        var transacao = _dbContext.Database.CurrentTransaction?.GetDbTransaction();
+        var comando = new CommandDefinition(
+            sql,
+            new { TentativaId = tentativaId },
+            transaction: transacao,
+            cancellationToken: cancellationToken);
+
+        var linhas = await conexao.QueryAsync<PontoTelemetriaLinha>(comando);
+        return linhas.Select(ParaPontoTelemetriaProjecao).ToArray();
+    }
+
+    public async Task<IReadOnlyList<ItemRankingRotaLeitura>> ObterRankingCompletoParaCacheAsync(
+        Guid rotaId,
+        ClasseCarro? classe,
+        int limiteMaximo,
+        CancellationToken cancellationToken)
+    {
+        const string sql = """
+            WITH melhores_tentativas AS (
+                SELECT DISTINCT ON (t.piloto_id)
+                    t.id AS tentativa_id,
+                    t.piloto_id,
+                    t.carro_id,
+                    t.classe_carro,
+                    t.tempo_total,
+                    t.velocidade_media_kmh,
+                    t.velocidade_maxima_kmh,
+                    t.zero_a_cem_segundos,
+                    t.criado_em AS registrada_em
+                FROM tentativas_rota t
+                WHERE t.rota_id = @RotaId
+                  AND t.status = @StatusVerificada
+                  AND (@ClasseCarro IS NULL OR t.classe_carro = @ClasseCarro)
+                ORDER BY t.piloto_id, t.tempo_total ASC, t.criado_em ASC, t.id ASC
+            )
+            SELECT
+                ROW_NUMBER() OVER (ORDER BY m.tempo_total ASC, m.registrada_em ASC, m.tentativa_id ASC)::int AS Posicao,
+                m.tentativa_id AS TentativaId,
+                m.piloto_id AS PilotoId,
+                p.apelido AS ApelidoPiloto,
+                m.tempo_total AS TempoTotal,
+                m.velocidade_media_kmh AS VelocidadeMediaKmh,
+                m.velocidade_maxima_kmh AS VelocidadeMaximaKmh,
+                m.zero_a_cem_segundos AS ZeroACemSegundos,
+                m.registrada_em AS RegistradaEm,
+                m.classe_carro AS ClasseCarro,
+                CASE
+                    WHEN c.id IS NOT NULL THEN TRIM(c.marca || ' ' || c.modelo)
+                    ELSE NULL
+                END AS ModeloCarro
+            FROM melhores_tentativas m
+            LEFT JOIN pilotos p ON p.id = m.piloto_id
+            LEFT JOIN carros c ON c.id = m.carro_id
+            ORDER BY m.tempo_total ASC, m.registrada_em ASC, m.tentativa_id ASC
+            LIMIT @LimiteMaximo;
+            """;
+
+        var conexao = _dbContext.Database.GetDbConnection();
+        var transacao = _dbContext.Database.CurrentTransaction?.GetDbTransaction();
+        var comando = new CommandDefinition(
+            sql,
+            new
+            {
+                RotaId = rotaId,
+                StatusVerificada = nameof(StatusTentativa.Verificada),
+                ClasseCarro = classe?.ToString(),
+                LimiteMaximo = limiteMaximo
+            },
+            transaction: transacao,
+            cancellationToken: cancellationToken);
+
+        var linhas = await conexao.QueryAsync<ItemRankingRotaLinha>(comando);
+        return linhas.Select(ParaProjecao).ToArray();
+    }
+
     private static ItemRankingRotaLeitura ParaProjecao(ItemRankingRotaLinha linha)
     {
         return new ItemRankingRotaLeitura(
@@ -278,6 +370,25 @@ public sealed class RankingRotaRepository : IRankingRotaRepository
         public DateTime RegistradaEm { get; init; }
         public string? ClasseCarro { get; init; }
         public string? ModeloCarro { get; init; }
+    }
+
+    private static PontoTelemetriaLeitura ParaPontoTelemetriaProjecao(PontoTelemetriaLinha linha)
+    {
+        return new PontoTelemetriaLeitura(
+            linha.Ordem,
+            linha.Latitude,
+            linha.Longitude,
+            new DateTimeOffset(DateTime.SpecifyKind(linha.Timestamp, DateTimeKind.Utc)),
+            linha.VelocidadeKmh);
+    }
+
+    private sealed class PontoTelemetriaLinha
+    {
+        public int Ordem { get; init; }
+        public double Latitude { get; init; }
+        public double Longitude { get; init; }
+        public DateTime Timestamp { get; init; }
+        public double VelocidadeKmh { get; init; }
     }
 
     private sealed class MelhorTentativaPilotoLinha

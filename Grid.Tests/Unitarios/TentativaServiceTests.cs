@@ -49,6 +49,8 @@ public sealed class TentativaServiceTests
         var metricasService = new CalculoMetricasTentativaService();
         var usuarioAtual = new UsuarioAtualFalso(pilotoId, estaAutenticado: true);
 
+        var cacheFalso = new CacheRankingFalso();
+
         var service = new TentativaService(
             rotaRepo,
             tentativaRepo,
@@ -57,6 +59,7 @@ public sealed class TentativaServiceTests
             new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
             new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
             new CarroRepositoryFalso(),
+            cacheFalso,
             usuarioAtual);
 
         var resposta = await service.RegistrarTentativaAsync(rotaId, request, CancellationToken.None);
@@ -72,6 +75,8 @@ public sealed class TentativaServiceTests
         Assert.Equal(150.0, resposta.VelocidadeMaximaKmh);
         Assert.NotNull(tentativaRepo.UltimaAdicionada);
         Assert.Equal(3, tentativaRepo.UltimaAdicionada.Pontos.Count);
+        Assert.Equal(1, cacheFalso.ChamadasInvalidar);
+        Assert.Equal(rotaId, cacheFalso.UltimaRotaInvalidada);
     }
 
     [Fact]
@@ -86,6 +91,8 @@ public sealed class TentativaServiceTests
         var validadorFalso = new ValidadorAntiTrapacaFalso(
             new ResultadoAntiTrapaca(false, ["Desvio do trajeto", "Salto de GPS"]));
 
+        var cacheFalso = new CacheRankingFalso();
+
         var service = new TentativaService(
             rotaRepo,
             tentativaRepo,
@@ -94,6 +101,7 @@ public sealed class TentativaServiceTests
             validadorFalso,
             new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
             new CarroRepositoryFalso(),
+            cacheFalso,
             new UsuarioAtualFalso(pilotoId, estaAutenticado: true));
 
         var resposta = await service.RegistrarTentativaAsync(rotaId, CriarRequestMinimo(), CancellationToken.None);
@@ -103,6 +111,7 @@ public sealed class TentativaServiceTests
         Assert.NotNull(tentativaRepo.UltimaAdicionada);
         Assert.Equal(StatusTentativa.Rejeitada, tentativaRepo.UltimaAdicionada.Status);
         Assert.Equal("Desvio do trajeto; Salto de GPS", tentativaRepo.UltimaAdicionada.MotivoRejeicao);
+        Assert.Equal(0, cacheFalso.ChamadasInvalidar);
     }
 
     [Fact]
@@ -169,6 +178,8 @@ public sealed class TentativaServiceTests
         };
         var tentativaRepo = new TentativaRepositoryFalso();
 
+        var cacheFalso = new CacheRankingFalso();
+
         var service = new TentativaService(
             new RotaRepositoryFalso(CriarRotaPublica(rotaId, publica: true)),
             tentativaRepo,
@@ -177,6 +188,7 @@ public sealed class TentativaServiceTests
             new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
             new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
             new CarroRepositoryFalso(carroPrincipal),
+            cacheFalso,
             new UsuarioAtualFalso(pilotoId, estaAutenticado: true));
 
         var resposta = await service.RegistrarTentativaAsync(rotaId, CriarRequestMinimo(), CancellationToken.None);
@@ -185,6 +197,7 @@ public sealed class TentativaServiceTests
         Assert.Equal(ClasseCarro.B, resposta.ClasseCarro);
         Assert.Equal(carroPrincipal.Id, tentativaRepo.UltimaAdicionada?.CarroId);
         Assert.Equal(ClasseCarro.B, tentativaRepo.UltimaAdicionada?.ClasseCarro);
+        Assert.Equal(ClasseCarro.B, cacheFalso.UltimaClasseInvalidada);
     }
 
     [Fact]
@@ -211,6 +224,7 @@ public sealed class TentativaServiceTests
             new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
             new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
             new CarroRepositoryFalso(carroOutroPiloto),
+            new CacheRankingFalso(),
             new UsuarioAtualFalso(pilotoId, estaAutenticado: true));
 
         var request = CriarRequestMinimo() with { CarroId = carroOutroPiloto.Id };
@@ -232,6 +246,7 @@ public sealed class TentativaServiceTests
             new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
             new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: false, versao: null)),
             new CarroRepositoryFalso(),
+            new CacheRankingFalso(),
             new UsuarioAtualFalso(pilotoId, estaAutenticado: true));
 
         var ex = await Assert.ThrowsAsync<RegraNegocioException>(
@@ -265,6 +280,7 @@ public sealed class TentativaServiceTests
             new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
             new PilotoRepositoryFalso(CriarPilotoComTermo(criadorId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
             new CarroRepositoryFalso(),
+            new CacheRankingFalso(),
             new UsuarioAtualFalso(criadorId, estaAutenticado: true));
 
         var resposta = await serviceCriador.RegistrarTentativaAsync(rotaId, CriarRequestMinimo(), CancellationToken.None);
@@ -278,6 +294,7 @@ public sealed class TentativaServiceTests
             new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
             new PilotoRepositoryFalso(CriarPilotoComTermo(terceiroId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
             new CarroRepositoryFalso(),
+            new CacheRankingFalso(),
             new UsuarioAtualFalso(terceiroId, estaAutenticado: true));
 
         await Assert.ThrowsAsync<RecursoNaoEncontradoException>(
@@ -298,6 +315,7 @@ public sealed class TentativaServiceTests
             new ValidadorAntiTrapacaFalso(new ResultadoAntiTrapaca(true, [])),
             new PilotoRepositoryFalso(CriarPilotoComTermo(pilotoId, aceitouTermo: true, TermoSegurancaConstantes.VersaoAtual)),
             new CarroRepositoryFalso(),
+            new CacheRankingFalso(),
             new UsuarioAtualFalso(pilotoId, estaAutenticado));
     }
 
@@ -477,5 +495,33 @@ public sealed class TentativaServiceTests
 
         public Guid PilotoId { get; }
         public bool EstaAutenticado { get; }
+    }
+
+    private sealed class CacheRankingFalso : ICacheRankingRota
+    {
+        public int ChamadasInvalidar { get; private set; }
+        public Guid? UltimaRotaInvalidada { get; private set; }
+        public ClasseCarro? UltimaClasseInvalidada { get; private set; }
+
+        public Task<ResultadoPaginado<ItemRankingRotaLeitura>?> ObterRankingAsync(
+            Guid rotaId, int pagina, int tamanhoPagina, ClasseCarro? classe, CancellationToken cancellationToken)
+            => Task.FromResult<ResultadoPaginado<ItemRankingRotaLeitura>?>(null);
+
+        public Task<ItemRankingRotaLeitura?> ObterLiderAsync(
+            Guid rotaId, ClasseCarro? classe, CancellationToken cancellationToken)
+            => Task.FromResult<ItemRankingRotaLeitura?>(null);
+
+        public Task SalvarRankingAsync(
+            Guid rotaId, ClasseCarro? classe, IReadOnlyList<ItemRankingRotaLeitura> itens, int totalItens, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task InvalidarRotaAsync(
+            Guid rotaId, ClasseCarro? classe, CancellationToken cancellationToken)
+        {
+            ChamadasInvalidar++;
+            UltimaRotaInvalidada = rotaId;
+            UltimaClasseInvalidada = classe;
+            return Task.CompletedTask;
+        }
     }
 }

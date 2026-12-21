@@ -6,25 +6,32 @@ using Grid.Application.Modulos.Corrida.DTOs.Responses;
 using Grid.Application.Modulos.Corrida.Interfaces;
 using Grid.Application.Modulos.Corrida.Mappers;
 using Grid.Domain.Modulos.AuthGaragem.Enums;
+using Grid.Domain.Modulos.Corrida.Projecoes;
 using Grid.Domain.Modulos.Corrida.Repositorios;
 using Grid.Domain.Modulos.Localizacao.Repositorios;
 
 namespace Grid.Application.Modulos.Corrida.Servicos;
 
-/// <summary>Serviço de consulta de ranking e líder (recordista) de rotas cronometradas.</summary>
+/// <summary>Serviço de consulta de ranking, líder (recordista) e referência telemétrica de rotas cronometradas.</summary>
 public sealed class RankingRotaService : IRankingRotaService
 {
+    private const int LimiteItensCacheRanking = 500;
+    private const double DistanciaMinimaAmostraMetros = 10.0;
+
     private readonly IRotaRepository _rotaRepository;
     private readonly IRankingRotaRepository _rankingRotaRepository;
+    private readonly ICacheRankingRota _cacheRankingRota;
     private readonly IUsuarioAtual _usuarioAtual;
 
     public RankingRotaService(
         IRotaRepository rotaRepository,
         IRankingRotaRepository rankingRotaRepository,
+        ICacheRankingRota cacheRankingRota,
         IUsuarioAtual usuarioAtual)
     {
         _rotaRepository = rotaRepository;
         _rankingRotaRepository = rankingRotaRepository;
+        _cacheRankingRota = cacheRankingRota;
         _usuarioAtual = usuarioAtual;
     }
 
@@ -56,12 +63,38 @@ public sealed class RankingRotaService : IRankingRotaService
             throw new RecursoNaoEncontradoException($"Rota '{rotaId}' não encontrada.");
         }
 
-        var resultado = await _rankingRotaRepository.ObterRankingAsync(
+        var resultado = await _cacheRankingRota.ObterRankingAsync(
             rotaId,
             pagina,
             tamanhoPagina,
             classe,
             cancellationToken);
+
+        if (resultado is null)
+        {
+            resultado = await _rankingRotaRepository.ObterRankingAsync(
+                rotaId,
+                pagina,
+                tamanhoPagina,
+                classe,
+                cancellationToken);
+
+            if (resultado.TotalItens > 0)
+            {
+                var itensCompletos = await _rankingRotaRepository.ObterRankingCompletoParaCacheAsync(
+                    rotaId,
+                    classe,
+                    LimiteItensCacheRanking,
+                    cancellationToken);
+
+                await _cacheRankingRota.SalvarRankingAsync(
+                    rotaId,
+                    classe,
+                    itensCompletos,
+                    resultado.TotalItens,
+                    cancellationToken);
+            }
+        }
 
         var itens = resultado.Itens
             .Select(item => item.ParaResponse())
@@ -93,7 +126,7 @@ public sealed class RankingRotaService : IRankingRotaService
             throw new RecursoNaoEncontradoException($"Rota '{rotaId}' não encontrada.");
         }
 
-        var lider = await _rankingRotaRepository.ObterLiderAsync(rotaId, classe, cancellationToken);
+        var lider = await ObterLiderComCacheAsync(rotaId, classe, cancellationToken);
 
         return new LiderRotaResponse(
             RotaId: rota.Id,
@@ -127,7 +160,7 @@ public sealed class RankingRotaService : IRankingRotaService
             3,
             cancellationToken);
 
-        var lider = await _rankingRotaRepository.ObterLiderAsync(rotaId, classe, cancellationToken);
+        var lider = await ObterLiderComCacheAsync(rotaId, classe, cancellationToken);
 
         double? tempoLiderSegundos = lider is not null
             ? Math.Round(lider.TempoTotal.TotalSeconds, 3)
@@ -155,6 +188,123 @@ public sealed class RankingRotaService : IRankingRotaService
             MelhoresTentativas: melhores
                 .Select(m => m.ParaMelhorTentativaResponse())
                 .ToArray());
+    }
+
+    /// <inheritdoc />
+    public async Task<ReferenciaLiderRotaResponse> ObterReferenciaLiderAsync(
+        Guid rotaId,
+        ClasseCarro? classe,
+        CancellationToken cancellationToken)
+    {
+        var rota = await _rotaRepository.ObterPorIdAsync(rotaId, cancellationToken);
+        if (!EhRotaVisivel(rota))
+        {
+            throw new RecursoNaoEncontradoException($"Rota '{rotaId}' não encontrada.");
+        }
+
+        var lider = await ObterLiderComCacheAsync(rotaId, classe, cancellationToken);
+        if (lider is null)
+        {
+            return new ReferenciaLiderRotaResponse(
+                RotaId: rota.Id,
+                NomeRota: rota.Nome,
+                ClasseFiltro: classe,
+                PossuiLider: false,
+                TentativaLiderId: null,
+                PilotoLiderId: null,
+                ApelidoPiloto: null,
+                TempoTotalSegundos: null,
+                DistanciaTotalMetros: null,
+                Amostras: Array.Empty<AmostraReferenciaLiderResponse>());
+        }
+
+        var pontos = await _rankingRotaRepository.ObterPontosTelemetriaTentativaAsync(
+            lider.TentativaId,
+            cancellationToken);
+
+        var (amostras, distanciaTotal) = GerarAmostrasComDownsampling(pontos);
+
+        return new ReferenciaLiderRotaResponse(
+            RotaId: rota.Id,
+            NomeRota: rota.Nome,
+            ClasseFiltro: classe,
+            PossuiLider: true,
+            TentativaLiderId: lider.TentativaId,
+            PilotoLiderId: lider.PilotoId,
+            ApelidoPiloto: lider.ApelidoPiloto,
+            TempoTotalSegundos: Math.Round(lider.TempoTotal.TotalSeconds, 3),
+            DistanciaTotalMetros: Math.Round(distanciaTotal, 2),
+            Amostras: amostras);
+    }
+
+    private async Task<ItemRankingRotaLeitura?> ObterLiderComCacheAsync(
+        Guid rotaId,
+        ClasseCarro? classe,
+        CancellationToken cancellationToken)
+    {
+        var lider = await _cacheRankingRota.ObterLiderAsync(rotaId, classe, cancellationToken);
+        if (lider is not null)
+            return lider;
+
+        lider = await _rankingRotaRepository.ObterLiderAsync(rotaId, classe, cancellationToken);
+        if (lider is not null)
+        {
+            var itensCompletos = await _rankingRotaRepository.ObterRankingCompletoParaCacheAsync(
+                rotaId,
+                classe,
+                LimiteItensCacheRanking,
+                cancellationToken);
+
+            await _cacheRankingRota.SalvarRankingAsync(
+                rotaId,
+                classe,
+                itensCompletos,
+                itensCompletos.Count,
+                cancellationToken);
+        }
+
+        return lider;
+    }
+
+    private static (IReadOnlyList<AmostraReferenciaLiderResponse> Amostras, double DistanciaTotalMetros)
+        GerarAmostrasComDownsampling(IReadOnlyList<PontoTelemetriaLeitura> pontos)
+    {
+        if (pontos.Count == 0)
+            return (Array.Empty<AmostraReferenciaLiderResponse>(), 0.0);
+
+        var amostras = new List<AmostraReferenciaLiderResponse>(pontos.Count);
+        var primeiroTimestamp = pontos[0].Timestamp;
+        var distanciaAcumulada = 0.0;
+        var ultimaDistanciaEmitida = 0.0;
+
+        for (var i = 0; i < pontos.Count; i++)
+        {
+            if (i > 0)
+            {
+                distanciaAcumulada += DistanciaGeograficaHelper.CalcularDistanciaHaversineMetros(
+                    pontos[i - 1].Latitude,
+                    pontos[i - 1].Longitude,
+                    pontos[i].Latitude,
+                    pontos[i].Longitude);
+            }
+
+            var ehPrimeiro = i == 0;
+            var ehUltimo = i == pontos.Count - 1;
+            var atingiuDistanciaMinima = (distanciaAcumulada - ultimaDistanciaEmitida) >= DistanciaMinimaAmostraMetros;
+
+            if (ehPrimeiro || ehUltimo || atingiuDistanciaMinima)
+            {
+                ultimaDistanciaEmitida = distanciaAcumulada;
+                var tempoDecorrido = Math.Max(0.0, (pontos[i].Timestamp - primeiroTimestamp).TotalSeconds);
+
+                amostras.Add(new AmostraReferenciaLiderResponse(
+                    DistanciaAcumuladaMetros: Math.Round(distanciaAcumulada, 2),
+                    TempoDecorridoSegundos: Math.Round(tempoDecorrido, 3),
+                    VelocidadeKmh: Math.Round(pontos[i].VelocidadeKmh, 1)));
+            }
+        }
+
+        return (amostras, distanciaAcumulada);
     }
 
     private bool EhRotaVisivel([NotNullWhen(true)] Grid.Domain.Modulos.Localizacao.Entidades.Rota? rota)

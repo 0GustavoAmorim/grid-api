@@ -26,4 +26,10 @@ public interface IRankingRotaService
         Guid rotaId,
         ClasseCarro? classe,
         CancellationToken cancellationToken);
+
+    /// <summary>Obtém a referência telemétrica (Ghost Delta) do líder atual da rota.</summary>
+    Task<ReferenciaLiderRotaResponse> ObterReferenciaLiderAsync(
+        Guid rotaId,
+        ClasseCarro? classe,
+        CancellationToken cancellationToken);
 }
